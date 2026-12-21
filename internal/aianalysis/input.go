@@ -17,9 +17,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/pii"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
@@ -182,13 +185,61 @@ func BuildInput(model string, claim ClaimSource, findings []FindingSource) (Buil
 	// Pertahanan berlapis: payload tidak boleh memuat pola NIK (utuh atau
 	// tersamar) maupun nilai asli mana pun.
 	if pii.ContainsUnmaskedNIK(string(raw)) || maskedNIKRe.Match(raw) {
-		return Built{}, fmt.Errorf("payload AI memuat pola NIK")
+		return Built{}, fmt.Errorf("%w: payload memuat pola NIK", ErrInputRejected)
 	}
-	for tok, v := range t.tokens {
-		if strings.Contains(strings.ToLower(string(raw)), strings.ToLower(v)) && len(strings.TrimSpace(v)) >= 3 {
-			return Built{}, fmt.Errorf("payload AI memuat nilai asli untuk %s", tok)
-		}
+	if tok := leakedToken(in, t.tokens); tok != "" {
+		return Built{}, fmt.Errorf("%w: nilai asli untuk %s muncul di teks payload", ErrInputRejected, tok)
 	}
 	sum := sha256.Sum256([]byte(PromptVersion + "\x00" + model + "\x00" + string(raw)))
 	return Built{Input: in, JSON: raw, Tokens: t.tokens, Hash: hex.EncodeToString(sum[:]), Findings: counts}, nil
+}
+
+// ErrInputRejected: payload tidak lolos pemeriksaan kebocoran (pertahanan
+// berlapis); analisis tidak dikirim ke model.
+var ErrInputRejected = errors.New("payload AI ditolak pemeriksaan kebocoran")
+
+// leakedToken memeriksa apakah nilai asli muncul di teks bebas payload
+// (pesan aturan, catatan, jenis produk/dokumen). Nilai di field "value"
+// sudah berupa token. Hanya nilai yang cukup khas yang diperiksa (≥ 4
+// karakter dengan huruf, atau deret ≥ 6 digit) dan dicocokkan sebagai kata
+// utuh, sehingga nominal "100" tidak dianggap bocor di "confidence 100.0".
+func leakedToken(in Input, tokens TokenMap) string {
+	texts := []string{in.Claim.ProductType}
+	for _, f := range in.Findings {
+		texts = append(texts, f.RuleMessage)
+		for _, e := range f.Evidence {
+			texts = append(texts, e.Note, e.DocumentType)
+		}
+	}
+	keys := make([]string, 0, len(tokens))
+	for k := range tokens {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, tok := range keys {
+		v := strings.TrimSpace(tokens[tok])
+		if !distinctive(v) {
+			continue
+		}
+		re := regexp.MustCompile(`(?i)(^|[^\pL\pN])` + regexp.QuoteMeta(v) + `($|[^\pL\pN])`)
+		for _, t := range texts {
+			if re.MatchString(t) {
+				return tok
+			}
+		}
+	}
+	return ""
+}
+
+func distinctive(v string) bool {
+	letters, digits := 0, 0
+	for _, r := range v {
+		switch {
+		case unicode.IsLetter(r):
+			letters++
+		case unicode.IsDigit(r):
+			digits++
+		}
+	}
+	return (letters > 0 && len([]rune(v)) >= 4) || digits >= 6
 }

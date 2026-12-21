@@ -23,6 +23,8 @@ const (
 	CodeTruncated     = "AI_OUTPUT_TRUNCATED"
 	CodeInvalidOutput = "AI_OUTPUT_INVALID"
 	CodeInternal      = "AI_INTERNAL_ERROR"
+	CodeInterrupted   = "AI_INTERRUPTED"
+	CodeInputRejected = "AI_INPUT_REJECTED"
 )
 
 // Request adalah satu permintaan ke model.
@@ -79,9 +81,9 @@ func NewAnthropicModel(model string, timeout time.Duration) *AnthropicModel {
 	if timeout <= 0 {
 		timeout = 2 * time.Minute
 	}
-	// Retry jaringan/429/5xx ditangani SDK (2x, dengan backoff); retry
-	// tingkat job ditangani River.
-	return &AnthropicModel{client: anthropic.NewClient(option.WithMaxRetries(2)), model: model, timeout: timeout}
+	// Retry hanya di tingkat job (River, maks. MaxAttempts) agar satu
+	// kegagalan tidak berlipat menjadi panggilan model berulang.
+	return &AnthropicModel{client: anthropic.NewClient(option.WithMaxRetries(0)), model: model, timeout: timeout}
 }
 
 // Name mengembalikan ID model yang diminta.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
 )
@@ -175,5 +176,44 @@ func TestSchemaAndPromptStable(t *testing.T) {
 		if !strings.Contains(SystemPrompt, want) {
 			t.Errorf("system prompt tidak memuat %q", want)
 		}
+	}
+}
+
+func TestLeakedTokenPrecision(t *testing.T) {
+	tokens := TokenMap{"NOMINAL_1": "100", "NAMA_1": "Ani", "NAMA_2": "Rani Kusuma Dewi", "POLIS_1": "POL-DEMO-0101", "NOMINAL_2": "2750000"}
+	cases := []struct {
+		text string
+		want string
+	}{
+		{"terbaca tetapi tidak pasti (confidence 100.0)", ""},     // nilai pendek tidak diperiksa
+		{"Nama pada Formulir klaim berbeda; perlu ditinjau.", ""}, // "Ani" < 4 karakter
+		{"terbaca sebagai rani kusuma dewi", "NAMA_2"},            // huruf besar-kecil
+		{"nomor POL-DEMO-0101 tidak cocok", "POLIS_1"},
+		{"nomor POL-DEMO-01011 berbeda", ""}, // bukan kata utuh
+		{"jumlah 2750000 terbaca", "NOMINAL_2"},
+	}
+	for _, tc := range cases {
+		in := Input{Findings: []InputFinding{{RuleMessage: "pesan", Evidence: []InputEvidence{{Note: tc.text}}}}}
+		if got := leakedToken(in, tokens); got != tc.want {
+			t.Errorf("leakedToken(%q) = %q, harap %q", tc.text, got, tc.want)
+		}
+	}
+}
+
+func TestDebouncedInsert(t *testing.T) {
+	now := time.Date(2026, 12, 21, 8, 3, 30, 0, time.UTC)
+	args, opts := DebouncedInsert(7, now)
+	if args.ClaimID != 7 || args.Trigger != TriggerValidation || args.RequestedAt != "" {
+		t.Fatalf("args %+v", args)
+	}
+	if !opts.ScheduledAt.Equal(time.Date(2026, 12, 21, 8, 4, 0, 0, time.UTC)) || !opts.ScheduledAt.After(now) || opts.ScheduledAt.Sub(now) > DebounceWindow {
+		t.Fatalf("dijadwalkan %v", opts.ScheduledAt)
+	}
+	if !opts.UniqueOpts.ByArgs || opts.UniqueOpts.ByPeriod != DebounceWindow {
+		t.Fatalf("opsi unik %+v", opts.UniqueOpts)
+	}
+	args2, _ := DebouncedInsert(7, now.Add(20*time.Second))
+	if args2 != args {
+		t.Fatal("permintaan dalam jendela yang sama harus beragumen sama (digabung)")
 	}
 }

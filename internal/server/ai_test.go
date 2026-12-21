@@ -70,7 +70,7 @@ func TestAIPanel(t *testing.T) {
 	if resp.StatusCode != http.StatusSeeOther || len(q.calls) != 1 {
 		t.Fatalf("permintaan ringkasan = %d, antrean %d", resp.StatusCode, len(q.calls))
 	}
-	if _, err := ai.Run(ctx, cl.ID, aianalysis.TriggerManual, 1, aianalysis.MaxAttempts); err != nil {
+	if _, err := ai.Run(ctx, cl.ID, aianalysis.TriggerManual, 1, aianalysis.MaxAttempts, "job:test"); err != nil {
 		t.Fatal(err)
 	}
 	_, body = e.get(c, fmt.Sprintf("/claims/%d", cl.ID))

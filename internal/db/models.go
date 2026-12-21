@@ -9,25 +9,27 @@ import (
 )
 
 type AiAnalysis struct {
-	ID            int64
-	ClaimID       int64
-	Status        string
-	Model         string
-	ServedModel   *string
-	PromptVersion string
-	InputHash     string
-	FindingCount  int32
-	Summary       *string
-	OutputJson    []byte
-	TokenMap      []byte
-	ErrorCode     *string
-	Attempts      int32
-	InputTokens   int32
-	OutputTokens  int32
-	LatencyMs     int32
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	CompletedAt   *time.Time
+	ID             int64
+	ClaimID        int64
+	Status         string
+	Model          string
+	ServedModel    *string
+	PromptVersion  string
+	InputHash      string
+	FindingCount   int32
+	Summary        *string
+	OutputJson     []byte
+	TokenMap       []byte
+	ErrorCode      *string
+	Attempts       int32
+	InputTokens    int32
+	OutputTokens   int32
+	LatencyMs      int32
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CompletedAt    *time.Time
+	LeaseToken     *string
+	LeaseExpiresAt *time.Time
 }
 
 type AuditLog struct {

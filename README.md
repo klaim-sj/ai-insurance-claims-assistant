@@ -518,10 +518,18 @@ label "bahan bantu, bukan keputusan klaim".
   ditampilkan sebagai hasil.
 - **Kapan berjalan**: job River `analyze_claim` setelah validasi selesai bila
   ada temuan open, atau tombol **Buat ulang ringkasan** (izin `ai.run`).
-  Idempoten per `input_hash` (sha256 versi prompt + model + payload): input
-  sama tidak dianalisis ulang. Retry terbatas (3x, backoff) untuk
-  timeout/rate limit/gangguan penyedia; bila temuan berubah, panel menandai
-  ringkasan usang.
+  Pemicu otomatis ditunda dan digabung per klaim dalam jendela 2 menit
+  (unggahan bertahap tidak memicu analisis untuk setiap keadaan sementara);
+  permintaan petugas berjalan segera. Idempoten per `input_hash` (sha256
+  versi prompt + model + payload) dengan **lease** 10 menit: input yang sama
+  tidak dianalisis ulang, dan job kedua tidak memanggil model selama job
+  pertama masih berjalan. Baris yang tertahan `running` (worker mati)
+  ditandai `AI_INTERRUPTED` lalu dapat diambil alih. Retry hanya di tingkat
+  job (maks. 3 panggilan model; SDK tanpa retry sendiri).
+- **Panel**: bila temuan berubah atau tidak ada lagi temuan open, ringkasan
+  lama **tidak** ditampilkan sebagai hasil terkini. Bila payload ditolak
+  pemeriksaan kebocoran (`AI_INPUT_REJECTED`), hanya panel yang memberi
+  keterangan; halaman detail klaim tetap tampil.
 - **Konfigurasi**: `AI_ENABLED=auto|true|false` (auto: aktif hanya bila
   `ANTHROPIC_API_KEY` diisi), `AI_MODEL`. Tanpa key, panel menampilkan
   "Ringkasan AI tidak aktif"; seluruh fitur lain tetap berjalan.

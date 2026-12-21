@@ -12,7 +12,8 @@ import (
 const completeAIAnalysis = `-- name: CompleteAIAnalysis :exec
 UPDATE ai_analyses
 SET status = 'completed', summary = $2, output_json = $3, token_map = $4, served_model = $5,
-    input_tokens = $6, output_tokens = $7, latency_ms = $8, error_code = NULL, completed_at = now()
+    input_tokens = $6, output_tokens = $7, latency_ms = $8, error_code = NULL, completed_at = now(),
+    lease_token = NULL, lease_expires_at = NULL
 WHERE id = $1
 `
 
@@ -43,7 +44,8 @@ func (q *Queries) CompleteAIAnalysis(ctx context.Context, arg CompleteAIAnalysis
 
 const failAIAnalysis = `-- name: FailAIAnalysis :exec
 UPDATE ai_analyses
-SET status = 'failed', error_code = $2, served_model = $3, input_tokens = $4, output_tokens = $5, latency_ms = $6
+SET status = 'failed', error_code = $2, served_model = $3, input_tokens = $4, output_tokens = $5, latency_ms = $6,
+    lease_token = NULL, lease_expires_at = NULL
 WHERE id = $1 AND status <> 'completed'
 `
 
@@ -69,7 +71,7 @@ func (q *Queries) FailAIAnalysis(ctx context.Context, arg FailAIAnalysisParams) 
 }
 
 const getAIAnalysisByHash = `-- name: GetAIAnalysisByHash :one
-SELECT id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at FROM ai_analyses WHERE claim_id = $1 AND input_hash = $2
+SELECT id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at, lease_token, lease_expires_at FROM ai_analyses WHERE claim_id = $1 AND input_hash = $2
 `
 
 type GetAIAnalysisByHashParams struct {
@@ -100,12 +102,14 @@ func (q *Queries) GetAIAnalysisByHash(ctx context.Context, arg GetAIAnalysisByHa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.LeaseToken,
+		&i.LeaseExpiresAt,
 	)
 	return i, err
 }
 
 const latestAIAnalysis = `-- name: LatestAIAnalysis :one
-SELECT id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at FROM ai_analyses WHERE claim_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 1
+SELECT id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at, lease_token, lease_expires_at FROM ai_analyses WHERE claim_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 1
 `
 
 func (q *Queries) LatestAIAnalysis(ctx context.Context, claimID int64) (AiAnalysis, error) {
@@ -131,6 +135,8 @@ func (q *Queries) LatestAIAnalysis(ctx context.Context, claimID int64) (AiAnalys
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.LeaseToken,
+		&i.LeaseExpiresAt,
 	)
 	return i, err
 }
@@ -174,14 +180,59 @@ func (q *Queries) ListOpenFindingsForAI(ctx context.Context, claimID int64) ([]V
 	return items, nil
 }
 
+const markInterruptedAIAnalyses = `-- name: MarkInterruptedAIAnalyses :many
+UPDATE ai_analyses
+SET status = 'failed', error_code = 'AI_INTERRUPTED', lease_token = NULL, lease_expires_at = NULL
+WHERE claim_id = $1 AND status = 'running' AND (lease_expires_at IS NULL OR lease_expires_at < now())
+RETURNING id, claim_id, model, prompt_version
+`
+
+type MarkInterruptedAIAnalysesRow struct {
+	ID            int64
+	ClaimID       int64
+	Model         string
+	PromptVersion string
+}
+
+// Baris running yang lease-nya kedaluwarsa (worker mati/dibatalkan).
+func (q *Queries) MarkInterruptedAIAnalyses(ctx context.Context, claimID int64) ([]MarkInterruptedAIAnalysesRow, error) {
+	rows, err := q.db.Query(ctx, markInterruptedAIAnalyses, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MarkInterruptedAIAnalysesRow
+	for rows.Next() {
+		var i MarkInterruptedAIAnalysesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ClaimID,
+			&i.Model,
+			&i.PromptVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const startAIAnalysis = `-- name: StartAIAnalysis :one
 
-INSERT INTO ai_analyses (claim_id, status, model, prompt_version, input_hash, finding_count, attempts)
-VALUES ($1, 'running', $2, $3, $4, $5, 1)
+INSERT INTO ai_analyses (claim_id, status, model, prompt_version, input_hash, finding_count, attempts,
+                         lease_token, lease_expires_at)
+VALUES ($1, 'running', $2, $3, $4, $5, 1, $6::text, now() + make_interval(secs => $7::int))
 ON CONFLICT (claim_id, input_hash) DO UPDATE
-SET status = 'running', error_code = NULL, attempts = ai_analyses.attempts + 1
-WHERE ai_analyses.status <> 'completed'
-RETURNING id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at
+SET status = 'running', error_code = NULL, attempts = ai_analyses.attempts + 1,
+    lease_token = EXCLUDED.lease_token, lease_expires_at = EXCLUDED.lease_expires_at
+WHERE ai_analyses.status = 'failed'
+   OR (ai_analyses.status = 'running'
+       AND (ai_analyses.lease_token = EXCLUDED.lease_token OR ai_analyses.lease_expires_at IS NULL
+            OR ai_analyses.lease_expires_at < now()))
+RETURNING id, claim_id, status, model, served_model, prompt_version, input_hash, finding_count, summary, output_json, token_map, error_code, attempts, input_tokens, output_tokens, latency_ms, created_at, updated_at, completed_at, lease_token, lease_expires_at
 `
 
 type StartAIAnalysisParams struct {
@@ -190,11 +241,16 @@ type StartAIAnalysisParams struct {
 	PromptVersion string
 	InputHash     string
 	FindingCount  int32
+	LeaseToken    string
+	LeaseSeconds  int32
 }
 
 // Tahap 6: analisis AI.
-// Membuat atau mengambil alih baris (claim_id, input_hash). Analisis yang
-// sudah completed tidak diulang: tidak ada baris yang dikembalikan.
+// Membuat atau mengambil alih baris (claim_id, input_hash) dengan lease.
+// Diambil alih hanya bila baris gagal, atau sedang berjalan oleh job yang
+// sama (percobaan ulang), atau lease-nya kedaluwarsa. Baris completed atau
+// running milik job lain yang masih aktif tidak disentuh (tidak ada baris
+// yang dikembalikan), sehingga model tidak dipanggil dua kali.
 func (q *Queries) StartAIAnalysis(ctx context.Context, arg StartAIAnalysisParams) (AiAnalysis, error) {
 	row := q.db.QueryRow(ctx, startAIAnalysis,
 		arg.ClaimID,
@@ -202,6 +258,8 @@ func (q *Queries) StartAIAnalysis(ctx context.Context, arg StartAIAnalysisParams
 		arg.PromptVersion,
 		arg.InputHash,
 		arg.FindingCount,
+		arg.LeaseToken,
+		arg.LeaseSeconds,
 	)
 	var i AiAnalysis
 	err := row.Scan(
@@ -224,6 +282,8 @@ func (q *Queries) StartAIAnalysis(ctx context.Context, arg StartAIAnalysisParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.LeaseToken,
+		&i.LeaseExpiresAt,
 	)
 	return i, err
 }

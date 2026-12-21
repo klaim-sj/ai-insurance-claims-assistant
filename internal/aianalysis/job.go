@@ -3,6 +3,7 @@ package aianalysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/riverqueue/river"
@@ -25,6 +26,22 @@ const MaxAttempts = 3
 // InsertOpts: unik per (klaim, permintaan).
 func (AnalyzeClaimArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{MaxAttempts: MaxAttempts, UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}
+
+// DebounceWindow: analisis otomatis setelah validasi ditunda dan
+// digabung per klaim dalam jendela ini, agar unggahan bertahap (beberapa
+// validasi beruntun) tidak memicu analisis untuk setiap keadaan sementara.
+const DebounceWindow = 2 * time.Minute
+
+// DebouncedInsert mengembalikan argumen dan opsi insert untuk pemicu
+// otomatis: satu job per klaim per jendela, dijadwalkan di akhir jendela
+// sehingga membaca temuan terakhir.
+func DebouncedInsert(claimID int64, now time.Time) (AnalyzeClaimArgs, *river.InsertOpts) {
+	end := now.UTC().Truncate(DebounceWindow).Add(DebounceWindow)
+	return AnalyzeClaimArgs{ClaimID: claimID, Trigger: TriggerValidation}, &river.InsertOpts{
+		ScheduledAt: end,
+		UniqueOpts:  river.UniqueOpts{ByArgs: true, ByPeriod: DebounceWindow},
+	}
 }
 
 // NewArgs membuat argumen untuk permintaan saat ini.
@@ -57,7 +74,7 @@ func (w *Worker) NextRetry(job *river.Job[AnalyzeClaimArgs]) time.Time {
 
 // Work menjalankan satu percobaan analisis.
 func (w *Worker) Work(ctx context.Context, job *river.Job[AnalyzeClaimArgs]) error {
-	_, err := w.svc.Run(ctx, job.Args.ClaimID, job.Args.Trigger, job.Attempt, job.MaxAttempts)
+	_, err := w.svc.Run(ctx, job.Args.ClaimID, job.Args.Trigger, job.Attempt, job.MaxAttempts, fmt.Sprintf("job:%d", job.ID))
 	if errors.Is(err, ErrNotFound) {
 		return river.JobCancel(err)
 	}
