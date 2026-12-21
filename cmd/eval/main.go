@@ -334,7 +334,7 @@ func evalFile(ctx context.Context, eng *ocr.Exec, path, name string, ef expected
 		// Penyamaran sama dengan worker sebelum field disimpan.
 		vd.Fields = append(vd.Fields, validation.Field{
 			Key: string(f.Key), Value: pii.MaskNIK(f.Value), Status: string(f.Status),
-			Confidence: f.Confidence, Page: f.Page, Excerpt: pii.MaskNIK(f.Excerpt),
+			Confidence: f.Confidence, Page: f.Page, Excerpt: pii.MaskNIK(f.Excerpt), Reason: string(f.Reason),
 		})
 	}
 	for _, p := range res.Pages {

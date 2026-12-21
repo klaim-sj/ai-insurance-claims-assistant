@@ -18,7 +18,7 @@ WHERE claim_id = $1 AND processing_status IN ('uploaded', 'queued', 'processing'
 -- name: ListValidationFields :many
 -- Field hasil ekstraksi dokumen klaim yang selesai diproses.
 SELECT f.document_id, f.field_key, f.field_value, f.status, f.confidence,
-       f.page_number, f.source_excerpt
+       f.page_number, f.source_excerpt, f.status_reason
 FROM extracted_fields f
 JOIN claim_documents d ON d.id = f.document_id
 WHERE d.claim_id = $1 AND d.processing_status = 'completed'

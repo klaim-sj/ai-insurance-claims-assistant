@@ -79,6 +79,7 @@ type ExtractedField struct {
 	SourceExcerpt    *string
 	ExtractorVersion string
 	CreatedAt        time.Time
+	StatusReason     *string
 }
 
 type OcrResult struct {

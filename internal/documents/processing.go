@@ -120,6 +120,10 @@ type FieldView struct {
 	ConfidenceLabel string
 	Page            int
 	Excerpt         string
+	// Reason: alasan field tidak berstatus found (kosong bila found atau
+	// diekstrak sebelum Tahap 5.6).
+	Reason      extraction.Reason
+	ReasonLabel string
 }
 
 // OCRPage adalah ringkasan hasil OCR satu halaman (teks sudah disamarkan).
@@ -154,9 +158,13 @@ type Result struct {
 // Final melaporkan apakah pemrosesan sudah berakhir (bukan antre/proses).
 func (r Result) Final() bool { return r.Status != StatusQueued && r.Status != StatusProcessing }
 
-func toFieldView(id int64, key, status string, value *string, conf *float64, page *int32, excerpt *string) FieldView {
+func toFieldView(id int64, key, status string, value *string, conf *float64, page *int32, excerpt, reason *string) FieldView {
 	k := extraction.Key(key)
 	f := FieldView{ID: id, Key: k, Label: k.Label(), Status: extraction.Status(status), Confidence: conf}
+	if reason != nil {
+		f.Reason = extraction.Reason(*reason)
+		f.ReasonLabel = f.Reason.Label()
+	}
 	if value != nil {
 		f.Value = *value
 	}
@@ -236,7 +244,7 @@ func (s *Service) Result(ctx context.Context, a claims.Actor, claimID, docID int
 		return Result{}, err
 	}
 	for _, f := range fields {
-		r.Fields = append(r.Fields, toFieldView(f.ID, f.FieldKey, f.Status, f.FieldValue, f.Confidence, f.PageNumber, f.SourceExcerpt))
+		r.Fields = append(r.Fields, toFieldView(f.ID, f.FieldKey, f.Status, f.FieldValue, f.Confidence, f.PageNumber, f.SourceExcerpt, f.StatusReason))
 	}
 	if err := s.audit.Record(ctx, audit.Entry{
 		UserID: &a.UserID, EntityType: audit.EntityDocument, EntityID: &d.ID,
@@ -279,7 +287,7 @@ func (s *Service) Compare(ctx context.Context, a claims.Actor, c db.Claim) ([]Co
 			if r.FieldKey != string(out[i].Key) {
 				continue
 			}
-			f := toFieldView(r.ID, r.FieldKey, r.Status, r.FieldValue, r.Confidence, r.PageNumber, r.SourceExcerpt)
+			f := toFieldView(r.ID, r.FieldKey, r.Status, r.FieldValue, r.Confidence, r.PageNumber, r.SourceExcerpt, nil)
 			out[i].Detected = &f
 			out[i].DocumentID = r.DocumentID
 			out[i].Match = f.Status == extraction.StatusFound && SameValue(out[i].Key, f.Value, out[i].ClaimValue)

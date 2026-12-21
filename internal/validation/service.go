@@ -209,6 +209,9 @@ func (s *Service) loadInput(ctx context.Context, q *db.Queries, c db.Claim) (Inp
 		if f.SourceExcerpt != nil {
 			fl.Excerpt = *f.SourceExcerpt
 		}
+		if f.StatusReason != nil {
+			fl.Reason = *f.StatusReason
+		}
 		in.Documents[i].Fields = append(in.Documents[i].Fields, fl)
 	}
 	pages, err := q.ListValidationPages(ctx, c.ID)

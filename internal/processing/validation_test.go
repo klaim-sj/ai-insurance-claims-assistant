@@ -125,3 +125,24 @@ func TestRiverValidationEndToEnd(t *testing.T) {
 	}
 	t.Fatalf("validasi otomatis tidak mencapai kondisi akhir (needs_review + NAME_MISMATCH); open = %v", open)
 }
+
+// Tahap 5.6: alasan status field tersimpan di extracted_fields.
+func TestWorkerStoresStatusReason(t *testing.T) {
+	e := newEnv(t)
+	d := e.upload(documents.TypeClaimForm, "a.png", testutil.PNG(1))
+	// okResult hanya memuat "Nama peserta : Uji Fiktif"; field lain tidak
+	// punya label sama sekali.
+	if err := e.worker(&fakeEngine{fn: func(int) (ocr.Result, error) { return okResult(), nil }}).Work(context.Background(), job(d, 1)); err != nil {
+		t.Fatal(err)
+	}
+	f := e.fields(d.ID)
+	if f["claimant_name"].StatusReason != nil {
+		t.Fatalf("field found tidak boleh punya alasan: %v", *f["claimant_name"].StatusReason)
+	}
+	if r := f["policy_number"].StatusReason; r == nil || *r != "label_not_found" || f["policy_number"].Status != "not_found" {
+		t.Fatalf("policy_number harus not_found/label_not_found: %+v", f["policy_number"])
+	}
+	if f["policy_number"].ExtractorVersion != "rules-v3" {
+		t.Fatalf("extractor_version %s", f["policy_number"].ExtractorVersion)
+	}
+}

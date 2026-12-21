@@ -58,8 +58,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: InsertExtractedField :exec
 INSERT INTO extracted_fields (document_id, field_key, field_value, status, confidence,
-                              page_number, source_excerpt, extractor_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+                              page_number, source_excerpt, extractor_version, status_reason)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
 
 -- name: ListOCRResults :many
 SELECT * FROM ocr_results WHERE document_id = $1 ORDER BY page_number;
