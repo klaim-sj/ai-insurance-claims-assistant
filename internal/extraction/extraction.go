@@ -23,7 +23,7 @@ import (
 )
 
 // Version dicatat di extracted_fields.extractor_version.
-const Version = "rules-v2"
+const Version = "rules-v3"
 
 // Ambang confidence (0–100). Nilai awal untuk prototipe; diukur ulang
 // dengan `make eval` pada dataset sintetis, bukan probabilitas klaim benar.
@@ -83,6 +83,53 @@ const (
 	StatusNotFound  Status = "not_found"
 )
 
+// Reason menjelaskan mengapa field tidak berstatus found (disimpan di
+// extracted_fields.status_reason dan ditampilkan di UI). Kosong untuk
+// field found.
+type Reason string
+
+const (
+	// ReasonLabelNotFound: tidak ada label field yang dikenali di dokumen;
+	// field tidak dapat ditemukan otomatis (belum tentu tidak ada).
+	ReasonLabelNotFound Reason = "label_not_found"
+	// ReasonLabelFoundValueEmpty: label ditemukan tetapi nilainya kosong.
+	ReasonLabelFoundValueEmpty Reason = "label_found_value_empty"
+	// ReasonPageUnreadable: halaman tidak terbaca dengan andal.
+	ReasonPageUnreadable Reason = "page_unreadable"
+	// ReasonValueFormatInvalid: nilai terbaca tetapi formatnya tidak valid.
+	ReasonValueFormatInvalid Reason = "value_format_invalid"
+	// ReasonLowConfidence: nilai valid tetapi confidence baca rendah.
+	ReasonLowConfidence Reason = "low_confidence"
+	// ReasonValueFromOtherLine: nilai diambil dari baris lain (label di
+	// atas nilai) tanpa pola format yang menguatkan pasangannya.
+	ReasonValueFromOtherLine Reason = "value_from_other_line"
+)
+
+// Reasons mengembalikan seluruh alasan yang dikenal.
+func Reasons() []Reason {
+	return []Reason{ReasonLabelNotFound, ReasonLabelFoundValueEmpty, ReasonPageUnreadable,
+		ReasonValueFormatInvalid, ReasonLowConfidence, ReasonValueFromOtherLine}
+}
+
+// Label untuk UI.
+func (r Reason) Label() string {
+	switch r {
+	case ReasonLabelNotFound:
+		return "Label tidak ditemukan — field tidak dapat ditemukan otomatis"
+	case ReasonLabelFoundValueEmpty:
+		return "Label ditemukan, nilai kosong"
+	case ReasonPageUnreadable:
+		return "Halaman tidak terbaca dengan andal"
+	case ReasonValueFormatInvalid:
+		return "Nilai terbaca, format tidak valid"
+	case ReasonLowConfidence:
+		return "Confidence baca rendah"
+	case ReasonValueFromOtherLine:
+		return "Nilai diambil dari baris lain tanpa pola format penguat"
+	}
+	return ""
+}
+
 // Field adalah hasil ekstraksi satu field.
 type Field struct {
 	Key        Key
@@ -91,6 +138,7 @@ type Field struct {
 	Confidence *float64
 	Page       int // 0 bila tidak ada
 	Excerpt    string
+	Reason     Reason // kosong bila found
 }
 
 // ConfidenceLabel memetakan confidence ke label UI.
@@ -129,6 +177,10 @@ type candidate struct {
 	value    string
 	conf     float64 // rata-rata confidence kata nilai
 	pageConf float64
+	// empty: label ditemukan tetapi tidak ada nilai.
+	empty bool
+	// crossLine: nilai diambil dari baris berikutnya (label di atas nilai).
+	crossLine bool
 }
 
 // Extract menjalankan seluruh aturan untuk dokumen bertipe docType.
@@ -153,10 +205,11 @@ func Extract(docType string, pages []ocr.Page) []Field {
 			f, ok = signatureDate(pages)
 		}
 		if !ok {
-			f = Field{Key: k, Status: StatusNotFound}
+			f = Field{Key: k, Status: StatusNotFound, Reason: ReasonLabelNotFound}
 			if !readable {
 				// Tidak dapat dipastikan tidak ada: halaman tidak terbaca.
 				f.Status = StatusUncertain
+				f.Reason = ReasonPageUnreadable
 				f.Confidence = worstConf
 				if len(pages) > 0 {
 					f.Page = pages[0].Number
@@ -199,27 +252,42 @@ func candidates(pages []ocr.Page) []candidate {
 		if p.MeanConfidence != nil {
 			pc = *p.MeanConfidence
 		}
-		add := func(label, rawLabel string, ws []ocr.Word) {
+		add := func(label, rawLabel string, ws []ocr.Word, cross bool) {
 			ws = cleanValueWords(ws)
+			c := candidate{page: p.Number, label: label, rawLabel: rawLabel, pageConf: pc, crossLine: cross}
 			if len(ws) == 0 {
-				return
+				c.empty = true
+			} else {
+				c.value, c.conf = joinWords(ws), meanConf(ws)
 			}
-			out = append(out, candidate{
-				page: p.Number, label: label, rawLabel: rawLabel, value: joinWords(ws),
-				conf: meanConf(ws), pageConf: pc,
-			})
+			out = append(out, c)
+		}
+		// nextValue: baris berikut dapat dipakai sebagai nilai bila tidak
+		// memuat pemisah dan tidak diawali label yang dikenal.
+		nextValue := func(i int) []ocr.Word {
+			if i+1 >= len(p.Lines) {
+				return nil
+			}
+			next := p.Lines[i+1]
+			if strings.ContainsAny(next.Text(), ":;|") {
+				return nil
+			}
+			if _, _, _, ok := prefixLabel(next, multi); ok {
+				return nil
+			}
+			return next.Words
 		}
 		for i, l := range p.Lines {
 			label, valueWords, ok := splitLine(l)
 			if ok {
+				cross := false
 				// Nilai di baris berikut bila baris label berakhir dengan pemisah.
-				if len(cleanValueWords(valueWords)) == 0 && i+1 < len(p.Lines) {
-					next := p.Lines[i+1]
-					if !strings.ContainsAny(next.Text(), ":;|") {
-						valueWords = next.Words
+				if len(cleanValueWords(valueWords)) == 0 {
+					if nv := nextValue(i); len(cleanValueWords(nv)) > 0 {
+						valueWords, cross = nv, true
 					}
 				}
-				add(normLabel(label), label, valueWords)
+				add(normLabel(label), label, valueWords, cross)
 				if multi[normLabel(label)] > 0 {
 					continue
 				}
@@ -230,7 +298,15 @@ func candidates(pages []ocr.Page) []candidate {
 			// diawali angka/"Rp", agar "Tanggal Keluar ..." tidak terbaca
 			// sebagai tanggal dokumen.
 			if lbl, raw, rest, ok := prefixLabel(l, multi); ok {
-				add(lbl, raw, rest)
+				cross := false
+				// Label sendirian di barisnya (tata letak label di atas
+				// nilai): nilai dari baris berikut.
+				if len(cleanValueWords(rest)) == 0 {
+					if nv := nextValue(i); len(cleanValueWords(nv)) > 0 {
+						rest, cross = nv, true
+					}
+				}
+				add(lbl, raw, rest, cross)
 			}
 		}
 	}
@@ -392,12 +468,29 @@ func meanConf(ws []ocr.Word) float64 {
 
 func extractKey(k Key, cands []candidate) (Field, bool) {
 	labels := active.Load().Fields[k]
-	// Cocok persis lebih dulu (urutan prioritas), baru toleran salah baca.
+	match := func(c candidate, lbl string, fuzzy bool) bool {
+		return c.label == lbl || fuzzy && labelMatch(c.label, lbl)
+	}
+	// Kandidat bernilai: cocok persis lebih dulu (urutan prioritas), baru
+	// toleran salah baca.
 	for _, fuzzy := range []bool{false, true} {
 		for _, lbl := range labels {
 			for _, c := range cands {
-				if c.label == lbl || fuzzy && labelMatch(c.label, lbl) {
+				if !c.empty && match(c, lbl, fuzzy) {
 					return build(k, c), true
+				}
+			}
+		}
+	}
+	// Label ditemukan tetapi nilainya kosong.
+	for _, fuzzy := range []bool{false, true} {
+		for _, lbl := range labels {
+			for _, c := range cands {
+				if c.empty && match(c, lbl, fuzzy) {
+					return Field{
+						Key: k, Status: StatusNotFound, Reason: ReasonLabelFoundValueEmpty,
+						Page: c.page, Excerpt: truncate(pii.MaskNIK(strings.TrimSpace(c.rawLabel))+": (kosong)", MaxExcerpt),
+					}, true
 				}
 			}
 		}
@@ -463,18 +556,50 @@ func build(k Key, c candidate) Field {
 	switch {
 	case value == "":
 		f.Status = StatusUncertain
+		f.Reason = ReasonValueFormatInvalid
 		if k != KeyNIK {
 			// Nilai mentah ditampilkan untuk verifikasi manual (tersamar).
 			f.Value = truncate(pii.MaskNIK(strings.TrimSpace(c.value)), 100)
 		}
+	case c.crossLine && !formatConfirms(k, value, c.value):
+		// Pasangan label–nilai lintas baris tanpa pola penguat: bisa saja
+		// nilai milik label lain (tata letak dua kolom). Tidak dipakai
+		// sebagai nilai pasti.
+		f.Status = StatusUncertain
+		f.Reason = ReasonValueFromOtherLine
+		f.Value = value
 	case conf < MinConfidence:
 		f.Status = StatusUncertain
+		f.Reason = ReasonLowConfidence
 		f.Value = value
 	default:
 		f.Status = StatusFound
 		f.Value = value
 	}
 	return f
+}
+
+// structuredPolicyRe: nomor polis berpola terstruktur (huruf-kode-angka),
+// mis. POL-DEMO-0101.
+var structuredPolicyRe = regexp.MustCompile(`^[A-Z]{2,5}-[A-Z0-9]{2,10}-[0-9]{3,10}$`)
+
+// thousandsRe: nominal dengan pemisah ribuan (1.850.000 / 1,850,000).
+var thousandsRe = regexp.MustCompile(`[0-9]{1,3}(?:[.,][0-9]{3})+`)
+
+// formatConfirms melaporkan apakah format nilai cukup khas sehingga
+// pasangan label–nilai lintas baris dapat dipercaya: nomor polis
+// terstruktur, NIK 16 digit, tanggal valid, atau nominal dengan "Rp" /
+// pemisah ribuan. Nama tidak pernah dikuatkan oleh formatnya.
+func formatConfirms(k Key, value, raw string) bool {
+	switch k {
+	case KeyPolicyNumber:
+		return structuredPolicyRe.MatchString(value)
+	case KeyNIK, KeyEventDate, KeyDocumentDate:
+		return value != "" // parseValue hanya menerima NIK 16 digit / tanggal valid
+	case KeyAmount:
+		return strings.Contains(strings.ToLower(raw), "rp") || thousandsRe.MatchString(raw)
+	}
+	return false
 }
 
 var (

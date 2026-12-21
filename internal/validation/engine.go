@@ -25,6 +25,9 @@ type Field struct {
 	Confidence *float64
 	Page       int
 	Excerpt    string
+	// Reason: extracted_fields.status_reason (kosong untuk found atau
+	// baris sebelum Tahap 5.6).
+	Reason string
 }
 
 // Page adalah metadata kualitas satu halaman OCR (tanpa teks).
@@ -323,9 +326,28 @@ func missingField(docs []Document, r Rule, nmv nmvSettings) ([]Finding, error) {
 					Fingerprint: fmt.Sprintf("%s|doc:%d|%s", CodeMissingField, d.ID, key)})
 				continue
 			}
-			// v2: hanya not_found di dokumen berkualitas baik yang menjadi
-			// MISSING_FIELD; selain itu verifikasi manual.
+			// v3: label tidak ditemukan (atau alasan tidak tercatat pada baris
+			// lama) bukan bukti field kosong: verifikasi manual.
+			if cfg.RequireLabelFound && !uncertain && !lowDoc && f.Reason != string(extraction.ReasonLabelFoundValueEmpty) {
+				if !nmv.enabled {
+					continue
+				}
+				out = append(out, Finding{
+					Code: CodeNeedsManualVerification, Severity: nmv.field,
+					Message: fmt.Sprintf("Field %q tidak dapat ditemukan otomatis pada %s (label tidak dikenali); perlu ditinjau secara manual pada dokumen.",
+						label, typeLabel(d.Type)),
+					Evidence:    []Evidence{docEvidence(d, f, "label tidak ditemukan; field tidak dapat ditemukan otomatis")},
+					Fingerprint: fmt.Sprintf("%s|field|doc:%d|%s", CodeNeedsManualVerification, d.ID, key),
+				})
+				continue
+			}
+			// v2/v3: not_found di dokumen berkualitas baik (v3: label
+			// ditemukan, nilai kosong) menjadi MISSING_FIELD; selain itu
+			// verifikasi manual.
 			if !uncertain && !lowDoc {
+				if f.Reason == string(extraction.ReasonLabelFoundValueEmpty) {
+					notFoundNote = "label ditemukan, nilai kosong"
+				}
 				out = append(out, Finding{
 					Severity:    SeverityMedium,
 					Message:     fmt.Sprintf("Field %q tidak ditemukan pada %s; perlu ditinjau.", label, typeLabel(d.Type)),
@@ -408,12 +430,20 @@ func nameMismatch(c ClaimRecord, docs []Document, r Rule, nmv nmvSettings) ([]Fi
 		if len(n) == 0 {
 			continue
 		}
+		// Nilai "pasti" hanya bila berstatus found DAN confidence tinggi:
+		// nilai uncertain (mis. lintas baris tanpa penguat) tidak pernah
+		// menjadi NAME_MISMATCH walau confidence kata-katanya tinggi.
+		effConf := conf(f)
 		note := ""
-		if !high(conf(f)) {
-			note = fmt.Sprintf("confidence baca %.1f (di bawah %.0f)", conf(f), cfg.MinConfidence)
+		switch {
+		case cfg.MinConfidence > 0 && f.Status != string(extraction.StatusFound):
+			effConf = 0
+			note = uncertainNote(f)
+		case !high(effConf):
+			note = fmt.Sprintf("confidence baca %.1f (di bawah %.0f)", effConf, cfg.MinConfidence)
 		}
 		docSrcs = append(docSrcs, nameSource{
-			key: fmt.Sprintf("doc:%d", d.ID), label: typeLabel(d.Type), norm: n, conf: conf(f),
+			key: fmt.Sprintf("doc:%d", d.ID), label: typeLabel(d.Type), norm: n, conf: effConf,
 			ev: docEvidence(d, f, note),
 		})
 		// Acuan: identitas yang namanya terbaca yakin.
@@ -492,15 +522,20 @@ func policyMismatch(c ClaimRecord, docs []Document, r Rule, nmv nmvSettings) ([]
 			continue
 		}
 		claimEv := Evidence{Source: SourceClaimRecord, Field: "policy_number", Value: c.PolicyNumber}
-		if cfg.MinConfidence > 0 && conf(f) < cfg.MinConfidence {
+		certain := f.Status == string(extraction.StatusFound) && conf(f) >= cfg.MinConfidence
+		if cfg.MinConfidence > 0 && !certain {
 			if !nmv.enabled {
 				continue
+			}
+			note := fmt.Sprintf("confidence baca %.1f (di bawah %.0f)", conf(f), cfg.MinConfidence)
+			if f.Status != string(extraction.StatusFound) {
+				note = uncertainNote(f)
 			}
 			out = append(out, Finding{
 				Code: CodeNeedsManualVerification, Severity: nmv.cmp,
 				Message: fmt.Sprintf("Nomor polis pada %s tampak berbeda dengan data klaim, tetapi hasil baca tidak cukup yakin; perlu ditinjau secara manual.", typeLabel(d.Type)),
 				Evidence: []Evidence{
-					docEvidence(d, f, fmt.Sprintf("confidence baca %.1f (di bawah %.0f)", conf(f), cfg.MinConfidence)), claimEv,
+					docEvidence(d, f, note), claimEv,
 				},
 				Fingerprint: fmt.Sprintf("%s|cmp|policy|doc:%d", CodeNeedsManualVerification, d.ID),
 			})
@@ -633,4 +668,12 @@ func lowQuality(docs []Document, r Rule) ([]Finding, error) {
 		})
 	}
 	return out, nil
+}
+
+// uncertainNote: catatan evidence untuk nilai berstatus uncertain.
+func uncertainNote(f Field) string {
+	if r := extraction.Reason(f.Reason).Label(); r != "" {
+		return "nilai tidak pasti: " + strings.ToLower(r[:1]) + r[1:]
+	}
+	return "nilai tidak pasti"
 }

@@ -29,6 +29,7 @@ Acuan desain: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 | 4. OCR & ekstraksi | Queue River, OCR (pdftotext/Tesseract), ekstraksi field deterministik, data terdeteksi vs data klaim, `make eval` | ✅ |
 | 5. Validasi | Aturan deterministik, temuan lintas dokumen dengan evidence, job validasi otomatis, panel Temuan, precision/recall + set holdout | ✅ |
 | 5.5 Ketahanan OCR | Pra-pemrosesan gambar, sinonim label lewat konfigurasi, gating confidence (`NEEDS_MANUAL_VERIFICATION`), holdout2 | ✅ (target precision holdout2 belum tercapai; lihat analisis) |
+| 5.6 Alasan field | `status_reason` (label tidak ditemukan vs nilai kosong), MISSING_FIELD v3, pasangan label–nilai lintas baris | ✅ (holdout2 sudah dilihat; tunggu holdout3) |
 | 6+ | AI summary, review temuan, laporan | Berikutnya: 6. AI analysis |
 
 ## Stack
@@ -461,6 +462,24 @@ serta *evidence coverage*. Dua laporan terpisah:
   Tahap 5 di `docs/eval/holdout2-baseline/`). Analisis jujur, termasuk target
   yang belum tercapai: [`docs/eval/analisis-tahap-5.5.md`](docs/eval/analisis-tahap-5.5.md).
 
+## Alasan status field (Tahap 5.6)
+
+- `extracted_fields.status_reason` (migration `00014`): `label_not_found`,
+  `label_found_value_empty`, `page_unreadable`, `value_format_invalid`,
+  `low_confidence`, `value_from_other_line`; ditampilkan sebagai "Alasan" di
+  halaman hasil ekstraksi dan di catatan evidence temuan. Extractor `rules-v3`.
+- `MISSING_FIELD` v3: hanya bila label ditemukan tetapi nilainya kosong (pada
+  dokumen berkualitas baik). Label tidak ditemukan, atau baris lama tanpa
+  alasan, → `NEEDS_MANUAL_VERIFICATION` ("field tidak dapat ditemukan
+  otomatis").
+- Nilai dari baris lain (label di atas nilai) hanya `found` bila formatnya
+  menguatkan (polis terstruktur seperti `POL-DEMO-0101`, NIK 16 digit, tanggal
+  valid, nominal dengan Rp/pemisah ribuan); nama lintas baris selalu
+  `uncertain`. Perbandingan nama/polis hanya "pasti" bila `found` **dan**
+  confidence ≥ 85.
+- Evaluasi: holdout2 kini **sudah dilihat** (bukan uji independen); lihat
+  [`docs/eval/analisis-tahap-5.6.md`](docs/eval/analisis-tahap-5.6.md).
+
 ### Target Makefile
 
 | Target | Fungsi |
@@ -577,3 +596,11 @@ tanpa aturan NMV), NMV tersimpan dengan rule NMV, peningkatan dari v1,
 pra-pemrosesan (deskew memulihkan sudut, Otsu, median, hapus garis tanpa
 menghapus teks, normalisasi resolusi, determinisme, batas dimensi), daftar
 PSM, validasi/override konfigurasi label, pemisah/awalan/toleransi label.
+
+Cakupan Tahap 5.6: alasan status field (label tidak ada, label + nilai
+kosong sebaris/baris berikut/garis saja, format tidak valid, halaman tidak
+terbaca), nilai lintas baris per jenis field (polis berpola vs tidak, nama,
+tanggal, nominal, NIK), pemetaan alasan → MISSING_FIELD/NMV (termasuk
+dokumen berkualitas rendah dan baris lama tanpa alasan), nilai lintas baris
+tidak pernah menjadi mismatch, worker menyimpan `status_reason`, UI
+menampilkan alasan, CHECK database.

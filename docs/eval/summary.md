@@ -6,12 +6,12 @@ Precision/recall dihitung per (skenario × finding_code). *Substantif* = tanpa `
 
 | Set | Mode | Akurasi field | Precision | Recall | Precision substantif | Recall substantif | NMV / temuan | Waktu total (ms) | Rata-rata/dokumen (ms) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| utama | standar | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 2 / 7 | 2257 | 282 |
-| utama | scan | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 2 / 7 | 14969 | 1871 |
-| holdout | standar | 84.0% | 54.5% | 85.7% | 100.0% | 83.3% | 10 / 16 | 22499 | 2499 |
-| holdout | scan | 84.0% | 54.5% | 85.7% | 100.0% | 83.3% | 10 / 16 | 26014 | 2890 |
-| holdout2 | standar | 33.3% | 35.3% | 85.7% | 38.5% | 83.3% | 6 / 42 | 61671 | 6852 |
-| holdout2 | scan | 33.3% | 35.3% | 85.7% | 38.5% | 83.3% | 6 / 42 | 62368 | 6929 |
+| utama | standar | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 2 / 7 | 2787 | 348 |
+| utama | scan | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 2 / 7 | 16900 | 2112 |
+| holdout | standar | 84.0% | 54.5% | 85.7% | 100.0% | 83.3% | 10 / 16 | 27897 | 3099 |
+| holdout | scan | 84.0% | 54.5% | 85.7% | 100.0% | 83.3% | 10 / 16 | 31427 | 3491 |
+| holdout2 | standar | 33.3% | 50.0% | 100.0% | 85.7% | 100.0% | 31 / 39 | 72517 | 8057 |
+| holdout2 | scan | 33.3% | 50.0% | 100.0% | 85.7% | 100.0% | 31 / 39 | 73589 | 8176 |
 | holdout2 (baseline kode Tahap 5) | standar | 11.1% | 30.0% | 42.9% | n/a | n/a | — | 10468 | 1163 |
 | holdout2 (baseline kode Tahap 5) | scan | 11.1% | 30.0% | 42.9% | n/a | n/a | — | 10433 | 1159 |
 

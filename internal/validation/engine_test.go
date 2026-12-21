@@ -105,15 +105,15 @@ func TestRules(t *testing.T) {
 		}, nil},
 
 		// MISSING_FIELD
-		{"nomor polis formulir tidak ditemukan", func(in *Input) {
-			in.Documents = setField(in.Documents, 1, Field{Key: "policy_number", Status: "not_found"})
+		{"label nomor polis ada, nilai kosong → MISSING_FIELD", func(in *Input) {
+			in.Documents = setField(in.Documents, 1, Field{Key: "policy_number", Status: "not_found", Reason: "label_found_value_empty", Page: 1})
 		}, []string{"MISSING_FIELD:medium"}},
 		{"NIK identitas uncertain → verifikasi manual", func(in *Input) {
 			in.Documents = setField(in.Documents, 2, Field{Key: "nik", Status: "uncertain", Confidence: fptr(41), Page: 1})
 		}, []string{"NEEDS_MANUAL_VERIFICATION:low"}},
-		{"baris field tidak ada sama sekali", func(in *Input) {
+		{"baris field tidak ada sama sekali → verifikasi manual", func(in *Input) {
 			in.Documents[3].Fields = in.Documents[3].Fields[:2] // amount hilang
-		}, []string{"MISSING_FIELD:medium"}},
+		}, []string{"NEEDS_MANUAL_VERIFICATION:low"}},
 		{"field tidak wajib boleh kosong", func(in *Input) {
 			in.Documents = setField(in.Documents, 1, Field{Key: "amount", Status: "not_found"})
 		}, nil},
@@ -206,7 +206,7 @@ func TestFindingsHaveEvidenceAndNoPII(t *testing.T) {
 	in.Documents = setField(in.Documents, 1, found("policy_number", "POL-DEMO-0110"))
 	in.Documents = setField(in.Documents, 4, found("document_date", "2026-10-05"))
 	in.Documents = setField(in.Documents, 2, Field{Key: "nik", Status: "uncertain", Page: 1})
-	in.Documents = setField(in.Documents, 4, Field{Key: "amount", Status: "not_found"})
+	in.Documents = setField(in.Documents, 4, Field{Key: "amount", Status: "not_found", Reason: "label_found_value_empty", Page: 1})
 	in.Documents = without(in.Documents, 3)
 	fs := run(t, in)
 	seen := map[string]bool{}
@@ -348,9 +348,9 @@ func TestConfidenceGating(t *testing.T) {
 		want     []string
 		evidence int // jumlah evidence minimal pada temuan pertama (0 = abaikan)
 	}{
-		{"not_found di dokumen berkualitas baik → MISSING_FIELD", func(in *Input) {
+		{"label ada + nilai kosong di dokumen berkualitas baik → MISSING_FIELD", func(in *Input) {
 			in.Documents[1].Pages = okPage
-			in.Documents = setField(in.Documents, 2, Field{Key: "nik", Status: "not_found"})
+			in.Documents = setField(in.Documents, 2, Field{Key: "nik", Status: "not_found", Reason: "label_found_value_empty", Page: 1})
 		}, []string{"MISSING_FIELD:medium"}, 1},
 		{"not_found di dokumen berkualitas rendah → NMV (bukan MISSING_FIELD)", func(in *Input) {
 			in.Documents[1].Pages = lowPage
@@ -432,5 +432,90 @@ func TestGatingWithoutNMVRule(t *testing.T) {
 	}
 	if len(fs) != 0 {
 		t.Fatalf("harap tanpa temuan, dapat %v", codes(fs))
+	}
+}
+
+// Tahap 5.6: MISSING_FIELD v3 membedakan "label ditemukan, nilai kosong"
+// (MISSING_FIELD) dari "label tidak ditemukan" (verifikasi manual).
+func TestMissingFieldByReason(t *testing.T) {
+	lowPage := []Page{{Number: 1, Engine: "tesseract", WordCount: 4, MeanConfidence: fptr(35)}}
+	cases := []struct {
+		name   string
+		field  Field
+		pages  []Page // nil = halaman dokumen dasar (kualitas baik)
+		want   []string
+		noteIn string
+	}{
+		{"label ditemukan, nilai kosong → MISSING_FIELD",
+			Field{Key: "amount", Status: "not_found", Reason: "label_found_value_empty", Page: 1}, nil,
+			[]string{"MISSING_FIELD:medium"}, "label ditemukan, nilai kosong"},
+		{"label tidak ditemukan → NMV (tidak dapat ditemukan otomatis)",
+			Field{Key: "amount", Status: "not_found", Reason: "label_not_found"}, nil,
+			[]string{"NEEDS_MANUAL_VERIFICATION:low"}, "label tidak ditemukan"},
+		{"baris lama tanpa alasan → NMV (konservatif)",
+			Field{Key: "amount", Status: "not_found"}, nil,
+			[]string{"NEEDS_MANUAL_VERIFICATION:low"}, "label tidak ditemukan"},
+		{"label ditemukan, nilai kosong, dokumen berkualitas rendah → NMV",
+			Field{Key: "amount", Status: "not_found", Reason: "label_found_value_empty", Page: 1}, lowPage,
+			[]string{"NEEDS_MANUAL_VERIFICATION:low", "LOW_QUALITY_DOCUMENT:high"}, "kualitas hasil baca dokumen rendah"},
+		{"nilai lintas baris tanpa penguat (uncertain) → NMV, bukan MISSING_FIELD",
+			Field{Key: "amount", Value: "2750000", Status: "uncertain", Reason: "value_from_other_line", Confidence: fptr(95), Page: 1}, nil,
+			[]string{"NEEDS_MANUAL_VERIFICATION:low"}, "tidak pasti"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := Input{Claim: baseClaim(), Documents: baseDocs()}
+			if tc.pages != nil {
+				in.Documents[3].Pages = tc.pages
+			}
+			in.Documents = setField(in.Documents, 4, tc.field)
+			fs := run(t, in)
+			if got := codes(fs); !slices.Equal(got, tc.want) {
+				t.Fatalf("temuan = %v, harap %v", got, tc.want)
+			}
+			ev := fs[0].Evidence[0]
+			if ev.DocumentID != 4 || ev.Field != "amount" || ev.Page < 1 || !strings.Contains(ev.Note, tc.noteIn) {
+				t.Fatalf("evidence %+v tidak memuat %q", ev, tc.noteIn)
+			}
+		})
+	}
+}
+
+// Tahap 5.6: nilai dari baris lain (status uncertain, alasan
+// value_from_other_line) yang berbeda tidak pernah menjadi
+// NAME_MISMATCH/POLICY_MISMATCH; tetap verifikasi manual dengan kedua bukti.
+func TestCrossLineValuesNeverMismatch(t *testing.T) {
+	cross := func(key, value string) Field {
+		return Field{Key: key, Value: value, Status: "uncertain", Reason: "value_from_other_line", Confidence: fptr(97), Page: 1}
+	}
+	cases := []struct {
+		name  string
+		field Field
+		want  []string
+	}{
+		{"nama lintas baris berbeda", cross("claimant_name", "Rani Kusumawati"), []string{"NEEDS_MANUAL_VERIFICATION:medium"}},
+		{"polis lintas baris berbeda", cross("policy_number", "0000********0001"), []string{"NEEDS_MANUAL_VERIFICATION:medium"}},
+		{"nama lintas baris sama → tanpa temuan perbandingan", cross("claimant_name", "Rani Kusuma Dewi"), []string{"NEEDS_MANUAL_VERIFICATION:low"}},
+		{"polis found (sebaris/terkonfirmasi) berbeda → POLICY_MISMATCH", found("policy_number", "POL-DEMO-0110"), []string{"POLICY_MISMATCH:medium"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := Input{Claim: baseClaim(), Documents: baseDocs()}
+			in.Documents = setField(in.Documents, 1, tc.field)
+			fs := run(t, in)
+			if got := codes(fs); !slices.Equal(got, tc.want) {
+				t.Fatalf("temuan = %v, harap %v", got, tc.want)
+			}
+			for _, f := range fs {
+				if f.Code == CodeNameMismatch || f.Code == CodePolicyMismatch {
+					if tc.field.Status != "found" {
+						t.Fatalf("nilai lintas baris tidak boleh menghasilkan %s", f.Code)
+					}
+				}
+				if strings.Contains(f.Fingerprint, "|cmp|") && len(f.Evidence) < 2 {
+					t.Fatalf("NMV perbandingan harus memuat kedua bukti: %+v", f.Evidence)
+				}
+			}
+		})
 	}
 }

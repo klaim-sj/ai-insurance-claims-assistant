@@ -256,6 +256,10 @@ func (w *Worker) process(ctx context.Context, doc db.ClaimDocument, attempt int,
 				DocumentID: doc.ID, FieldKey: string(fl.Key), Status: string(fl.Status),
 				Confidence: fl.Confidence, ExtractorVersion: extraction.Version,
 			}
+			if fl.Reason != "" {
+				r := string(fl.Reason)
+				p.StatusReason = &r
+			}
 			if fl.Value != "" {
 				v := fl.Value
 				if fl.Key != extraction.KeyNIK {

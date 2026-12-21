@@ -77,10 +77,10 @@ ocr-check:
 # expected.json; tidak butuh database. Tiga set dilaporkan terpisah:
 #   - utama   : sample-data/          -> docs/eval/
 #   - holdout : sample-data/holdout/  -> docs/eval/holdout/   (dipakai menyetel Tahap 5.5)
-#   - holdout2: sample-data/holdout2/ -> docs/eval/holdout2/  (dibekukan sebelum perbaikan)
+#   - holdout2: sample-data/holdout2/ -> docs/eval/holdout2/  (sudah dilihat sejak Tahap 5.5; bukan uji independen)
 # lalu ringkasan lintas set -> docs/eval/summary.md.
 HOLDOUT_NOTE := Holdout pertama (Tahap 5). Sejak Tahap 5.5 set ini DIPAKAI untuk menyetel pra-pemrosesan OCR dan ekstraksi, sehingga bukan lagi uji independen; dilaporkan sebagai pembanding.
-HOLDOUT2_NOTE := Holdout2 dibuat dan di-commit sebelum perbaikan Tahap 5.5 ditulis, tidak dipakai menyetel, dan dijalankan dengan kode final sekali; baseline kode Tahap 5 ada di docs/eval/holdout2-baseline/. Dilaporkan apa adanya.
+HOLDOUT2_NOTE := Holdout2 SUDAH DILIHAT (bukan uji independen): hasil dan rinciannya dianalisis setelah Tahap 5.5 dan menjadi dasar usulan Tahap 5.6. Angka di sini tidak lagi menjadi bukti generalisasi; set uji independen berikutnya adalah holdout3 (disediakan terpisah). Label khas holdout2 tetap tidak ditambahkan ke konfigurasi.
 
 eval: ocr-check
 	go run ./cmd/eval -samples sample-data -out docs/eval -dataset utama

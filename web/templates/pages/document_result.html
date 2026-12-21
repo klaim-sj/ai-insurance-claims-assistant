@@ -80,6 +80,7 @@
               <td class="py-2 pr-3">
                 {{if .Value}}<span class="font-mono">{{.Value}}</span>{{else}}<span class="text-slate-400">—</span>{{end}}
                 <span class="block text-xs {{if eq (print .Status) "found"}}text-slate-500{{else}}font-medium text-amber-800{{end}}">{{fieldStatusLabel .Status}}</span>
+                {{if .ReasonLabel}}<span class="block text-xs text-slate-600">Alasan: {{.ReasonLabel}}</span>{{end}}
               </td>
               <td class="whitespace-nowrap py-2 pr-3">
                 {{if .ConfidenceLabel}}<span class="rounded-full px-2 py-0.5 text-xs font-medium {{confClass .ConfidenceLabel}}">{{.ConfidenceLabel}}</span>

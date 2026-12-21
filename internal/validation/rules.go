@@ -35,9 +35,9 @@ var AllCodes = []string{
 }
 
 // ruleVersions: versi aturan aktif bawaan (HARUS sama dengan migration
-// 00012 + 00013).
+// 00012 + 00013 + 00014).
 var ruleVersions = map[string]int{
-	CodeMissingDocument: 1, CodeMissingField: 2, CodeNameMismatch: 2, CodePolicyMismatch: 2,
+	CodeMissingDocument: 1, CodeMissingField: 3, CodeNameMismatch: 2, CodePolicyMismatch: 2,
 	CodeDateInconsistency: 1, CodeLowQualityDocument: 1, CodeNeedsManualVerification: 1,
 }
 
@@ -65,6 +65,10 @@ type (
 		// v2: field not_found di dokumen berkualitas rendah menjadi
 		// NEEDS_MANUAL_VERIFICATION, bukan MISSING_FIELD.
 		DocumentQuality *QualityConfig `json:"document_quality,omitempty"`
+		// v3: MISSING_FIELD hanya bila label field ditemukan tetapi
+		// nilainya kosong; label tidak ditemukan (atau alasan tidak
+		// tercatat) menjadi NEEDS_MANUAL_VERIFICATION.
+		RequireLabelFound bool `json:"require_label_found,omitempty"`
 	}
 	NameMismatchConfig struct {
 		// Titles: gelar/sapaan yang diabaikan. Tanpa titik = sapaan di
@@ -95,7 +99,7 @@ type (
 )
 
 // defaultConfigs: HARUS sama dengan aturan aktif setelah migrations
-// 00012_validation.sql + 00013_validation_v2.sql (dijaga oleh
+// 00012_validation.sql + 00013_validation_v2.sql + 00014_field_status_reason.sql (dijaga oleh
 // TestSeedMatchesDefaultRules).
 var defaultConfigs = map[string]any{
 	CodeMissingDocument: MissingDocumentConfig{
@@ -106,7 +110,7 @@ var defaultConfigs = map[string]any{
 		"identitas":              {"claimant_name", "nik"},
 		"surat_keterangan_medis": {"claimant_name", "event_date"},
 		"kuitansi":               {"claimant_name", "document_date", "amount"},
-	}, DocumentQuality: &QualityConfig{MinMeanConfidence: 60, MinWords: 5}},
+	}, DocumentQuality: &QualityConfig{MinMeanConfidence: 60, MinWords: 5}, RequireLabelFound: true},
 	CodeNameMismatch: NameMismatchConfig{Titles: []string{
 		"dr", "drg", "prof", "ir", "h", "hj", "tn", "ny", "nn", "sdr", "sdri", "bpk", "bapak", "ibu",
 		"an", "alm", "almh", "s.kom", "s.h", "s.e", "s.t", "s.pd", "s.ked", "s.kep", "s.farm", "s.sos",

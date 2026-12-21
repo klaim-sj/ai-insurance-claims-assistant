@@ -101,8 +101,8 @@ func (q *Queries) GetExtractedFieldForClaim(ctx context.Context, arg GetExtracte
 
 const insertExtractedField = `-- name: InsertExtractedField :exec
 INSERT INTO extracted_fields (document_id, field_key, field_value, status, confidence,
-                              page_number, source_excerpt, extractor_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                              page_number, source_excerpt, extractor_version, status_reason)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type InsertExtractedFieldParams struct {
@@ -114,6 +114,7 @@ type InsertExtractedFieldParams struct {
 	PageNumber       *int32
 	SourceExcerpt    *string
 	ExtractorVersion string
+	StatusReason     *string
 }
 
 func (q *Queries) InsertExtractedField(ctx context.Context, arg InsertExtractedFieldParams) error {
@@ -126,6 +127,7 @@ func (q *Queries) InsertExtractedField(ctx context.Context, arg InsertExtractedF
 		arg.PageNumber,
 		arg.SourceExcerpt,
 		arg.ExtractorVersion,
+		arg.StatusReason,
 	)
 	return err
 }
@@ -214,7 +216,7 @@ func (q *Queries) ListClaimFormFields(ctx context.Context, claimID int64) ([]Lis
 }
 
 const listExtractedFields = `-- name: ListExtractedFields :many
-SELECT id, document_id, field_key, field_value, status, confidence, page_number, source_excerpt, extractor_version, created_at FROM extracted_fields WHERE document_id = $1 ORDER BY id
+SELECT id, document_id, field_key, field_value, status, confidence, page_number, source_excerpt, extractor_version, created_at, status_reason FROM extracted_fields WHERE document_id = $1 ORDER BY id
 `
 
 func (q *Queries) ListExtractedFields(ctx context.Context, documentID int64) ([]ExtractedField, error) {
@@ -237,6 +239,7 @@ func (q *Queries) ListExtractedFields(ctx context.Context, documentID int64) ([]
 			&i.SourceExcerpt,
 			&i.ExtractorVersion,
 			&i.CreatedAt,
+			&i.StatusReason,
 		); err != nil {
 			return nil, err
 		}

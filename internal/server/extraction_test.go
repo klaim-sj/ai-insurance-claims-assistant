@@ -297,3 +297,30 @@ func afterAny(t *testing.T, r db.AuditLog) map[string]any {
 	}
 	return m
 }
+
+// Tahap 5.6: alasan status field tampil di halaman hasil ekstraksi.
+func TestDocumentResultShowsStatusReason(t *testing.T) {
+	e := newEnv(t, nil)
+	c, cl, _ := e.officerClaim()
+	docID, _ := e.seedProcessed(cl.ID, map[string][3]string{
+		"policy_number": {"", "not_found", "0"},
+		"event_date":    {"", "not_found", "0"},
+	})
+	if _, err := e.pool.Exec(context.Background(), `UPDATE extracted_fields SET status_reason = CASE field_key
+		WHEN 'policy_number' THEN 'label_found_value_empty' ELSE 'label_not_found' END WHERE document_id = $1`, docID); err != nil {
+		t.Fatal(err)
+	}
+	_, body := e.get(c, fmt.Sprintf("/claims/%d/documents/%d/hasil", cl.ID, docID))
+	for _, want := range []string{
+		"Alasan: Label ditemukan, nilai kosong",
+		"Alasan: Label tidak ditemukan — field tidak dapat ditemukan otomatis",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("halaman hasil tidak memuat %q", want)
+		}
+	}
+	// Database menolak alasan di luar daftar.
+	if _, err := e.pool.Exec(context.Background(), `UPDATE extracted_fields SET status_reason = 'tebakan' WHERE document_id = $1`, docID); err == nil {
+		t.Fatal("status_reason di luar daftar harus ditolak")
+	}
+}
