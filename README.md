@@ -39,7 +39,8 @@ Acuan desain: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 | 5.5 Ketahanan OCR | Pra-pemrosesan gambar, sinonim label lewat konfigurasi, gating confidence (`NEEDS_MANUAL_VERIFICATION`), holdout2 | ✅ (target precision holdout2 belum tercapai; lihat analisis) |
 | 5.6 Alasan field | `status_reason` (label tidak ditemukan vs nilai kosong), MISSING_FIELD v3, pasangan label–nilai lintas baris | ✅ (holdout2 sudah dilihat; tunggu holdout3) |
 | 6. AI analysis | Ringkasan & penjelasan temuan oleh Claude (nilai dipseudonimkan, output divalidasi backend), panel Ringkasan AI, `make eval-ai` | ✅ (eval model sungguhan belum dijalankan) |
-| 7+ | Review temuan, laporan | Berikutnya: 6. AI analysis |
+| 6.2 Kelompok verifikasi manual | `NEEDS_MANUAL_VERIFICATION` dikelompokkan per dokumen di UI dan input AI, saran unggah ulang, metrik butir tinjauan | ✅ (holdout2: 39 → 27 butir) |
+| 7+ | Review temuan, laporan | Berikutnya |
 
 ## Stack
 
@@ -547,6 +548,38 @@ label "bahan bantu, bukan keputusan klaim".
   ANTHROPIC_API_KEY=<API_KEY> make eval-ai
   ```
 
+## Kelompok verifikasi manual (Tahap 6.2)
+
+`NEEDS_MANUAL_VERIFICATION` (NMV) bisa mendominasi temuan (31 dari 39 di
+holdout2). Agar petugas tidak menelusuri butir satu per satu:
+
+- **Temuan konkret tetap berdiri sendiri**: perbedaan nama/polis, tanggal,
+  dokumen hilang, kualitas rendah, field kosong.
+- **NMV dikelompokkan per dokumen** (dokumen pada evidence dokumen pertama):
+  "Formulir klaim (dok. #12): 5 butir perlu dicek manual", diikuti daftar
+  field. Kelompok dapat dibuka (`<details>`) untuk melihat setiap butir
+  beserta buktinya; NMV perbandingan (nilai berbeda tetapi tidak yakin)
+  ikut di kelompok dan ditandai.
+- **Saran unggah ulang**: bila dokumen juga punya `LOW_QUALITY_DOCUMENT`,
+  atau ≥ 2 NMV yang menjadi mayoritas temuan dokumen itu, saran kelompoknya
+  adalah meminta unggah ulang dokumen yang lebih jelas atau verifikasi
+  manual dokumen itu secara keseluruhan, bukan memeriksa field satu per
+  satu. Tautan "perlu dokumen" tetap hanya tautan; status klaim tidak
+  diubah otomatis.
+- **Input AI** (prompt `ai-v2`): temuan konkret dikirim lengkap; NMV dikirim
+  sebagai `manual_checks` per dokumen (jenis dokumen, jumlah butir, field,
+  halaman, jumlah per alasan, tanda unggah ulang) **tanpa nilai dan tanpa
+  catatan bebas**, sehingga payload lebih pendek dan lebih sedikit data
+  terkirim. Keluaran model wajib menjelaskan setiap kelompok tepat sekali di
+  `document_checks` (divalidasi backend: tanpa `document_id` karangan, tanpa
+  istilah keputusan). Ringkasan `ai-v1` lama otomatis berstatus usang.
+- **Metrik**: `make eval` dan `make eval-ai` melaporkan butir yang harus
+  dicek petugas per klaim sebelum dan sesudah pengelompokan (deterministik;
+  tetap ditulis walau model tidak dipanggil). Holdout2: 39 → 27 butir,
+  rata-rata 5,6 → 3,9 per klaim, maksimum 8 → 5. Penurunan terbatas karena
+  NMV tersebar di 3–4 dokumen per klaim; perbaikan OCR tetap jalur utama
+  untuk mengurangi NMV itu sendiri.
+
 ### Target Makefile
 
 | Target | Fungsi |
@@ -561,7 +594,7 @@ label "bahan bantu, bukan keputusan klaim".
 | `make css` | Build ulang Tailwind (CLI standalone diunduh ke `tmp/bin`) |
 | `make ocr-check` | Cek pdftotext, pdftoppm, tesseract + bahasa `ind` |
 | `make eval` | Evaluasi OCR + ekstraksi + temuan pada tiga set (utama, holdout, holdout2) + ringkasan `docs/eval/summary.md` |
-| `make eval-ai` | Evaluasi ringkasan AI dengan model sungguhan (butuh `ANTHROPIC_API_KEY`) → `docs/eval/ai/` |
+| `make eval-ai` | Evaluasi ringkasan AI (utama & holdout2) dengan model sungguhan (butuh `ANTHROPIC_API_KEY`) → `docs/eval/ai/`, `docs/eval/holdout2/ai/`; butir tinjauan per klaim selalu dilaporkan |
 
 ### Environment variable
 
@@ -682,3 +715,12 @@ idempotensi, output tidak valid tidak pernah disimpan, retry vs gagal final,
 refusal, AI nonaktif, AI tidak mengubah status klaim, akses lintas petugas
 dan admin ditolak (service & HTTP), audit tanpa PII, panel UI menampilkan
 nilai asli tanpa token, konfigurasi `AI_ENABLED`/`AI_MODEL`.
+
+Cakupan Tahap 6.2: pengelompokan table-driven (urutan per dokumen, field &
+halaman unik, NMV perbandingan, NMV tanpa dokumen tetap butir sendiri,
+ambang mayoritas, kualitas rendah), input AI (NMV tidak dikirim per butir,
+ringkasan per dokumen tanpa nilai, catatan NMV tidak bisa bocor), validator
+`document_checks` (kelompok terlewat/karangan/ganda, istilah terlarang,
+NMV dijelaskan per butir ditolak), metrik Inspect kelompok, panel UI
+(kelompok dengan `<details>`, saran unggah ulang, catatan AI per dokumen,
+bukti tetap dapat dibuka, NMV tidak tampil lepas).

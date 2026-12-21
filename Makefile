@@ -93,6 +93,7 @@ eval: ocr-check
 # laporan docs/eval/ai/report.md ditandai "tidak dijalankan".
 eval-ai: ocr-check
 	go run ./cmd/eval -samples sample-data -out docs/eval -dataset utama -ai
+	go run ./cmd/eval -samples sample-data/holdout2 -out docs/eval/holdout2 -dataset holdout2 -holdout -ai
 
 seed: db-check
 	go run ./cmd/seed

@@ -64,6 +64,7 @@ var templateFuncs = template.FuncMap{
 	"isoDate":        func(t time.Time) string { return t.In(claims.Location).Format(claims.DateLayout) },
 	"reasonRequired": claims.ReasonRequired,
 	"docTypeLabel":   func(t documents.Type) string { return t.Label() },
+	"docTypeName":    func(t string) string { return documents.Type(t).Label() },
 	"docStatusLabel": documents.StatusLabel,
 	"filesize": func(n int64) string {
 		switch {
@@ -127,6 +128,17 @@ var templateFuncs = template.FuncMap{
 		return "bg-slate-100 text-slate-700"
 	},
 	"findingCodeLabel": findingCodeLabel,
+	// card: data sub-template finding_card (temuan + data halaman).
+	"card": func(root pageData, f validation.FindingView) findingCard {
+		return findingCard{FindingView: f, Root: root}
+	},
+	// aiGroupNote: penjelasan AI untuk kelompok verifikasi manual dokumen.
+	"aiGroupNote": func(p aianalysis.Panel, docID int64) *aianalysis.GroupNote {
+		if n, ok := p.GroupNotes[docID]; ok {
+			return &n
+		}
+		return nil
+	},
 	// aiNote: penjelasan AI untuk temuan (nil bila tidak ada).
 	"aiNote": func(p aianalysis.Panel, id int64) *aianalysis.FindingNote {
 		if n, ok := p.Notes[id]; ok {
@@ -249,4 +261,10 @@ func findingCodeLabel(code string) string {
 		return "Perlu verifikasi manual"
 	}
 	return code
+}
+
+// findingCard adalah data sub-template "finding_card".
+type findingCard struct {
+	validation.FindingView
+	Root pageData
 }

@@ -85,6 +85,28 @@ func ParseAndValidate(text string, b Built) (Output, error) {
 	if len(seen) != len(b.Findings) {
 		return Output{}, invalid("%d dari %d temuan dijelaskan", len(seen), len(b.Findings))
 	}
+	docs := map[int64]bool{}
+	for _, d := range out.DocumentChecks {
+		if !b.Groups[d.DocumentID] {
+			return Output{}, invalid("document_id %d bukan kelompok verifikasi manual di input", d.DocumentID)
+		}
+		if docs[d.DocumentID] {
+			return Output{}, invalid("document_id %d dijelaskan lebih dari sekali", d.DocumentID)
+		}
+		docs[d.DocumentID] = true
+		if !d.RequiresHumanReview {
+			return Output{}, invalid("requires_human_review harus true")
+		}
+		if err := checkText("explanation", d.Explanation, MaxExplanation, b.Tokens); err != nil {
+			return Output{}, err
+		}
+		if err := checkText("recommended_action", d.RecommendedAction, MaxAction, b.Tokens); err != nil {
+			return Output{}, err
+		}
+	}
+	if len(docs) != len(b.Groups) {
+		return Output{}, invalid("%d dari %d kelompok verifikasi manual dijelaskan", len(docs), len(b.Groups))
+	}
 	return out, nil
 }
 

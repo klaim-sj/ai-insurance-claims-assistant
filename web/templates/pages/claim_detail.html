@@ -102,39 +102,31 @@
       {{end}}
 
       {{if .Findings}}
+      {{if gt .ReviewItemsBefore .ReviewItemsAfter}}<p class="mt-4 text-xs text-slate-600">{{.ReviewItemsBefore}} temuan terbuka diringkas menjadi <strong>{{.ReviewItemsAfter}} butir tinjauan</strong>: butir verifikasi manual dikelompokkan per dokumen.</p>{{end}}
       <ul class="mt-4 space-y-4">
-        {{range .Findings}}
-        <li class="rounded-md border {{if eq .Status "open"}}border-slate-300{{else}}border-slate-200 bg-slate-50 opacity-80{{end}} p-4">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="rounded-full px-2 py-0.5 font-medium {{severityClass .Severity}}">Severity: {{.SeverityLabel}}</span>
-            <span class="font-semibold text-slate-800">{{findingCodeLabel .Code}}</span>
-            <span class="text-slate-500">({{.Code}}, aturan v{{.RuleVersion}})</span>
-            <span class="ml-auto rounded-full {{if eq .Status "open"}}bg-amber-100 text-amber-900{{else}}bg-slate-200 text-slate-700{{end}} px-2 py-0.5 font-medium">{{.StatusLabel}}</span>
-          </div>
-          <p class="mt-2 text-sm text-slate-800">{{.Message}}</p>
-          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 {{if gt (len .Evidence) 2}}lg:grid-cols-3{{end}}">
-            {{range .Evidence}}
-            <div class="rounded border border-slate-200 bg-white p-3 text-sm">
-              <p class="text-xs font-medium text-slate-500">{{evidenceSourceLabel .}}</p>
-              {{with evidenceFieldLabel .}}<p class="mt-1 text-xs text-slate-500">{{.}}</p>{{end}}
-              <p class="mt-0.5 font-medium text-slate-900">{{with evidenceValue .}}{{.}}{{else}}<span class="font-normal text-slate-400">—</span>{{end}}</p>
-              {{if .Excerpt}}<blockquote class="mt-1 border-l-2 border-slate-300 pl-2 font-mono text-xs text-slate-600">“{{.Excerpt}}”</blockquote>{{end}}
-              {{if .Note}}<p class="mt-1 text-xs text-slate-600">{{.Note}}</p>{{end}}
-              {{if and (eq .Source "document") $.Data.Documents}}
-              <a href="/claims/{{$.Data.D.Claim.ID}}/documents/{{.DocumentID}}/hasil?hal={{.Page}}#hal-{{.Page}}" class="mt-1 inline-block rounded text-xs text-indigo-700 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">Buka halaman {{.Page}}<span class="sr-only"> dokumen #{{.DocumentID}}</span></a>
-              {{end}}
+        {{range .Open}}{{template "finding_card" (card $ .)}}{{end}}
+        {{range .NMVGroups}}
+        <li class="rounded-md border border-sky-300 bg-sky-50 p-4">
+          <details>
+            <summary class="cursor-pointer rounded text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+              <span class="font-semibold text-slate-900">{{docTypeName .DocumentType}} (dok. #{{.DocumentID}}): {{.Headline}}</span>
+              <span class="block text-xs text-slate-600">Perlu verifikasi manual · {{.FieldLabels}}{{if .Comparisons}} · termasuk {{.Comparisons}} perbandingan nilai yang tidak yakin{{end}}{{if .SuggestReupload}} · <span class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900">sebaiknya minta unggah ulang / verifikasi dokumen</span>{{end}}</span>
+            </summary>
+            <p class="mt-2 text-sm text-slate-800"><span class="font-medium">Saran:</span> {{.Suggestion}}</p>
+            {{with aiGroupNote $.Data.AI .DocumentID}}
+            <div class="mt-2 rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
+              <p class="text-xs font-semibold uppercase tracking-wide text-violet-800">Penjelasan AI <span class="font-normal normal-case">(bahan bantu, bukan keputusan)</span></p>
+              <p class="mt-1">{{.Explanation}}</p>
+              <p class="mt-1"><span class="font-medium">Saran:</span> {{.RecommendedAction}}</p>
             </div>
             {{end}}
-          </div>
-          {{if eq .Status "open"}}{{with aiNote $.Data.AI .ID}}
-          <div class="mt-3 rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
-            <p class="text-xs font-semibold uppercase tracking-wide text-violet-800">Penjelasan AI <span class="font-normal normal-case">(bahan bantu, bukan keputusan)</span>{{if .Uncertain}} · <span class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">bukti lemah — periksa manual</span>{{end}}</p>
-            <p class="mt-1">{{.Explanation}}</p>
-            <p class="mt-1"><span class="font-medium">Saran:</span> {{.RecommendedAction}}</p>
-          </div>
-          {{end}}{{end}}
+            <ul class="mt-3 space-y-3">
+              {{range .Items}}{{template "finding_card" (card $ .)}}{{end}}
+            </ul>
+          </details>
         </li>
         {{end}}
+        {{range .Closed}}{{template "finding_card" (card $ .)}}{{end}}
       </ul>
       {{else}}
       <p class="mt-4 text-sm text-slate-600">Belum ada temuan. Validasi berjalan otomatis setelah semua dokumen klaim selesai diproses; tidak adanya temuan bukan berarti klaim sudah diperiksa — petugas tetap meninjau dokumen.</p>
@@ -332,4 +324,37 @@
   </section>
 </div>
 {{end}}{{end}}
+{{end}}
+
+{{define "finding_card"}}
+<li class="rounded-md border {{if eq .Status "open"}}border-slate-300{{else}}border-slate-200 bg-slate-50 opacity-80{{end}} p-4">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded-full px-2 py-0.5 font-medium {{severityClass .Severity}}">Severity: {{.SeverityLabel}}</span>
+            <span class="font-semibold text-slate-800">{{findingCodeLabel .Code}}</span>
+            <span class="text-slate-500">({{.Code}}, aturan v{{.RuleVersion}})</span>
+            <span class="ml-auto rounded-full {{if eq .Status "open"}}bg-amber-100 text-amber-900{{else}}bg-slate-200 text-slate-700{{end}} px-2 py-0.5 font-medium">{{.StatusLabel}}</span>
+          </div>
+          <p class="mt-2 text-sm text-slate-800">{{.Message}}</p>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 {{if gt (len .Evidence) 2}}lg:grid-cols-3{{end}}">
+            {{range .Evidence}}
+            <div class="rounded border border-slate-200 bg-white p-3 text-sm">
+              <p class="text-xs font-medium text-slate-500">{{evidenceSourceLabel .}}</p>
+              {{with evidenceFieldLabel .}}<p class="mt-1 text-xs text-slate-500">{{.}}</p>{{end}}
+              <p class="mt-0.5 font-medium text-slate-900">{{with evidenceValue .}}{{.}}{{else}}<span class="font-normal text-slate-400">—</span>{{end}}</p>
+              {{if .Excerpt}}<blockquote class="mt-1 border-l-2 border-slate-300 pl-2 font-mono text-xs text-slate-600">“{{.Excerpt}}”</blockquote>{{end}}
+              {{if .Note}}<p class="mt-1 text-xs text-slate-600">{{.Note}}</p>{{end}}
+              {{if and (eq .Source "document") $.Root.Data.Documents}}
+              <a href="/claims/{{$.Root.Data.D.Claim.ID}}/documents/{{.DocumentID}}/hasil?hal={{.Page}}#hal-{{.Page}}" class="mt-1 inline-block rounded text-xs text-indigo-700 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">Buka halaman {{.Page}}<span class="sr-only"> dokumen #{{.DocumentID}}</span></a>
+              {{end}}
+            </div>
+            {{end}}
+          </div>
+          {{if eq .Status "open"}}{{with aiNote $.Root.Data.AI .ID}}
+          <div class="mt-3 rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
+            <p class="text-xs font-semibold uppercase tracking-wide text-violet-800">Penjelasan AI <span class="font-normal normal-case">(bahan bantu, bukan keputusan)</span>{{if .Uncertain}} · <span class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">bukti lemah — periksa manual</span>{{end}}</p>
+            <p class="mt-1">{{.Explanation}}</p>
+            <p class="mt-1"><span class="font-medium">Saran:</span> {{.RecommendedAction}}</p>
+          </div>
+          {{end}}{{end}}
+        </li>
 {{end}}

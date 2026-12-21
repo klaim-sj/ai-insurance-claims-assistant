@@ -5,7 +5,7 @@
 
 **Status set**: Holdout2 SUDAH DILIHAT (bukan uji independen): hasil dan rinciannya dianalisis setelah Tahap 5.5 dan menjadi dasar usulan Tahap 5.6. Angka di sini tidak lagi menjadi bukti generalisasi; set uji independen berikutnya adalah holdout3 (disediakan terpisah). Label khas holdout2 tetap tidak ditambahkan ke konfigurasi.
 
-- Dibuat: 2026-12-21T08:04:11Z
+- Dibuat: 2026-12-21T09:40:23Z
 - Extractor: `rules-v3`; engine: pdftotext 24.02.0, tesseract 5.3.4
 - Aturan validasi: MISSING_DOCUMENT v1, MISSING_FIELD v3, NAME_MISMATCH v2, POLICY_MISMATCH v2, DATE_INCONSISTENCY v1, LOW_QUALITY_DOCUMENT v1, NEEDS_MANUAL_VERIFICATION v1
 - Ambang confidence: tinggi ≥ 85, perlu verifikasi ≥ 60, di bawahnya rendah (uncertain)
@@ -22,6 +22,7 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 - Semua kode: precision **50.0%** · recall **100.0%** · TP 7 · FP 7 · FN 0
 - Substantif (tanpa `NEEDS_MANUAL_VERIFICATION`): precision **85.7%** · recall **100.0%** · TP 6 · FP 1 · FN 0
 - `NEEDS_MANUAL_VERIFICATION`: 31 dari 39 temuan · evidence lengkap 7/7 TP · temuan ditolak validator evidence 0
+- Butir yang harus ditinjau petugas (semua skenario): **39** sebelum → **27** sesudah NMV dikelompokkan per dokumen (per klaim: rata-rata 5.6 → 3.9, maksimum 8 → 5)
 
 | finding_code | TP | FP | FN | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
@@ -33,15 +34,15 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 | LOW_QUALITY_DOCUMENT | 1 | 0 | 0 | 100.0% | 100.0% |
 | NEEDS_MANUAL_VERIFICATION | 1 | 6 | 0 | 14.3% | 100.0% |
 
-| Skenario | Diharapkan | Muncul (jumlah) | NMV | FP | FN |
-|---|---|---|---:|---|---|
-| ga · Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna) | — | NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| gb · Formulir dua kolom, nama bergelar dan disingkat | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (4), POLICY_MISMATCH (1) | 4 | NEEDS_MANUAL_VERIFICATION, POLICY_MISMATCH | — |
-| gc · Tanggal bukti bayar sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| gd · Nama pasien di resume medis berbeda | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| ge · Nomor polis formulir tabel berbeda | POLICY_MISMATCH | NEEDS_MANUAL_VERIFICATION (3), POLICY_MISMATCH (1) | 3 | NEEDS_MANUAL_VERIFICATION | — |
-| gf · Identitas gelap dan buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (7) | 7 | — | — |
-| gg · Hanya identitas dan bukti bayar | MISSING_DOCUMENT | MISSING_DOCUMENT (2), NEEDS_MANUAL_VERIFICATION (2) | 2 | NEEDS_MANUAL_VERIFICATION | — |
+| Skenario | Diharapkan | Muncul (jumlah) | NMV | Butir tinjauan (sebelum → sesudah) | FP | FN |
+|---|---|---|---:|---:|---|---|
+| ga · Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna) | — | NEEDS_MANUAL_VERIFICATION (5) | 5 | 5 → 3 | NEEDS_MANUAL_VERIFICATION | — |
+| gb · Formulir dua kolom, nama bergelar dan disingkat | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (4), POLICY_MISMATCH (1) | 4 | 6 → 5 | NEEDS_MANUAL_VERIFICATION, POLICY_MISMATCH | — |
+| gc · Tanggal bukti bayar sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | 6 → 4 | NEEDS_MANUAL_VERIFICATION | — |
+| gd · Nama pasien di resume medis berbeda | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | 6 → 4 | NEEDS_MANUAL_VERIFICATION | — |
+| ge · Nomor polis formulir tabel berbeda | POLICY_MISMATCH | NEEDS_MANUAL_VERIFICATION (3), POLICY_MISMATCH (1) | 3 | 4 → 3 | NEEDS_MANUAL_VERIFICATION | — |
+| gf · Identitas gelap dan buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (7) | 7 | 8 → 5 | — | — |
+| gg · Hanya identitas dan bukti bayar | MISSING_DOCUMENT | MISSING_DOCUMENT (2), NEEDS_MANUAL_VERIFICATION (2) | 2 | 4 → 3 | NEEDS_MANUAL_VERIFICATION | — |
 
 <details><summary>Rincian temuan per skenario (kode, severity, sumber evidence; tanpa nilai)</summary>
 
@@ -96,7 +97,7 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah baca 4 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 74131 ms (rata-rata 8236 ms/dokumen)
+Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah baca 4 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 86103 ms (rata-rata 9567 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -109,15 +110,15 @@ Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `g01_formulir_foto_hp.jpg` | tesseract | 83.7 | 1615 | claimant_name=uncertain; policy_number=salah (dapat "9000********0003", harap "POL-UJI-3315"); nik=not_found; event_date=salah (dapat "2026-08-16", harap "2026-08-14"); amount=not_found |
-| `g02_identitas_resolusi_rendah.png` | tesseract | 82.3 | 866 | claimant_name=benar; nik=benar |
-| `g03_resume_medis_scan_2hal.pdf` | tesseract, tesseract | 85.7, 87.4 | 7630 | claimant_name=benar; event_date=not_found |
-| `g04_bukti_bayar_latar_kuning.jpg` | tesseract | 84.9 | 1740 | claimant_name=not_found; document_date=benar; amount=not_found |
-| `g05_formulir_dua_kolom_nama_gelar.jpg` | tesseract | 94.3 | 1644 | claimant_name=salah (dapat "Tgi Kejadian", harap "Hj. S. Aminah Rahayu, S.E."); policy_number=salah (dapat "RUMAHSAKIT", harap "POL-UJI-3315"); nik=not_found; event_date=not_found; amount=not_found |
-| `g06_bukti_bayar_tanggal_sebelum.png` | tesseract | 94.5 | 1634 | claimant_name=not_found; document_date=benar; amount=not_found |
-| `g07_resume_medis_nama_beda.pdf` | pdftotext | 100.0 | 10 | claimant_name=benar; event_date=not_found |
-| `g08_formulir_tabel_polis_beda.png` | tesseract | 93.7 | 1714 | claimant_name=benar; policy_number=benar; nik=not_found; event_date=benar; amount=not_found |
-| `g09_identitas_gelap_buram.jpg` | tesseract | 35.1 | 57278 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `g01_formulir_foto_hp.jpg` | tesseract | 83.7 | 1673 | claimant_name=uncertain; policy_number=salah (dapat "9000********0003", harap "POL-UJI-3315"); nik=not_found; event_date=salah (dapat "2026-08-16", harap "2026-08-14"); amount=not_found |
+| `g02_identitas_resolusi_rendah.png` | tesseract | 82.3 | 993 | claimant_name=benar; nik=benar |
+| `g03_resume_medis_scan_2hal.pdf` | tesseract, tesseract | 85.7, 87.4 | 10039 | claimant_name=benar; event_date=not_found |
+| `g04_bukti_bayar_latar_kuning.jpg` | tesseract | 84.9 | 1922 | claimant_name=not_found; document_date=benar; amount=not_found |
+| `g05_formulir_dua_kolom_nama_gelar.jpg` | tesseract | 94.3 | 1761 | claimant_name=salah (dapat "Tgi Kejadian", harap "Hj. S. Aminah Rahayu, S.E."); policy_number=salah (dapat "RUMAHSAKIT", harap "POL-UJI-3315"); nik=not_found; event_date=not_found; amount=not_found |
+| `g06_bukti_bayar_tanggal_sebelum.png` | tesseract | 94.5 | 1680 | claimant_name=not_found; document_date=benar; amount=not_found |
+| `g07_resume_medis_nama_beda.pdf` | pdftotext | 100.0 | 16 | claimant_name=benar; event_date=not_found |
+| `g08_formulir_tabel_polis_beda.png` | tesseract | 93.7 | 1960 | claimant_name=benar; policy_number=benar; nik=not_found; event_date=benar; amount=not_found |
+| `g09_identitas_gelap_buram.jpg` | tesseract | 35.1 | 66059 | claimant_name=tidak_menebak; nik=tidak_menebak |
 
 ## Mode scan
 
@@ -126,6 +127,7 @@ Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah
 - Semua kode: precision **50.0%** · recall **100.0%** · TP 7 · FP 7 · FN 0
 - Substantif (tanpa `NEEDS_MANUAL_VERIFICATION`): precision **85.7%** · recall **100.0%** · TP 6 · FP 1 · FN 0
 - `NEEDS_MANUAL_VERIFICATION`: 31 dari 39 temuan · evidence lengkap 7/7 TP · temuan ditolak validator evidence 0
+- Butir yang harus ditinjau petugas (semua skenario): **39** sebelum → **27** sesudah NMV dikelompokkan per dokumen (per klaim: rata-rata 5.6 → 3.9, maksimum 8 → 5)
 
 | finding_code | TP | FP | FN | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
@@ -137,15 +139,15 @@ Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah
 | LOW_QUALITY_DOCUMENT | 1 | 0 | 0 | 100.0% | 100.0% |
 | NEEDS_MANUAL_VERIFICATION | 1 | 6 | 0 | 14.3% | 100.0% |
 
-| Skenario | Diharapkan | Muncul (jumlah) | NMV | FP | FN |
-|---|---|---|---:|---|---|
-| ga · Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna) | — | NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| gb · Formulir dua kolom, nama bergelar dan disingkat | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (4), POLICY_MISMATCH (1) | 4 | NEEDS_MANUAL_VERIFICATION, POLICY_MISMATCH | — |
-| gc · Tanggal bukti bayar sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| gd · Nama pasien di resume medis berbeda | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | NEEDS_MANUAL_VERIFICATION | — |
-| ge · Nomor polis formulir tabel berbeda | POLICY_MISMATCH | NEEDS_MANUAL_VERIFICATION (3), POLICY_MISMATCH (1) | 3 | NEEDS_MANUAL_VERIFICATION | — |
-| gf · Identitas gelap dan buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (7) | 7 | — | — |
-| gg · Hanya identitas dan bukti bayar | MISSING_DOCUMENT | MISSING_DOCUMENT (2), NEEDS_MANUAL_VERIFICATION (2) | 2 | NEEDS_MANUAL_VERIFICATION | — |
+| Skenario | Diharapkan | Muncul (jumlah) | NMV | Butir tinjauan (sebelum → sesudah) | FP | FN |
+|---|---|---|---:|---:|---|---|
+| ga · Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna) | — | NEEDS_MANUAL_VERIFICATION (5) | 5 | 5 → 3 | NEEDS_MANUAL_VERIFICATION | — |
+| gb · Formulir dua kolom, nama bergelar dan disingkat | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (4), POLICY_MISMATCH (1) | 4 | 6 → 5 | NEEDS_MANUAL_VERIFICATION, POLICY_MISMATCH | — |
+| gc · Tanggal bukti bayar sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | 6 → 4 | NEEDS_MANUAL_VERIFICATION | — |
+| gd · Nama pasien di resume medis berbeda | NAME_MISMATCH | NAME_MISMATCH (1), NEEDS_MANUAL_VERIFICATION (5) | 5 | 6 → 4 | NEEDS_MANUAL_VERIFICATION | — |
+| ge · Nomor polis formulir tabel berbeda | POLICY_MISMATCH | NEEDS_MANUAL_VERIFICATION (3), POLICY_MISMATCH (1) | 3 | 4 → 3 | NEEDS_MANUAL_VERIFICATION | — |
+| gf · Identitas gelap dan buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (7) | 7 | 8 → 5 | — | — |
+| gg · Hanya identitas dan bukti bayar | MISSING_DOCUMENT | MISSING_DOCUMENT (2), NEEDS_MANUAL_VERIFICATION (2) | 2 | 4 → 3 | NEEDS_MANUAL_VERIFICATION | — |
 
 <details><summary>Rincian temuan per skenario (kode, severity, sumber evidence; tanpa nilai)</summary>
 
@@ -200,7 +202,7 @@ Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah baca 4 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 75323 ms (rata-rata 8369 ms/dokumen)
+Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah baca 4 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 81841 ms (rata-rata 9093 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -213,15 +215,15 @@ Akurasi keseluruhan **33.3%** (27 field) · uncertain 1 · not_found 13 · salah
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `g01_formulir_foto_hp.jpg` | tesseract | 83.7 | 1560 | claimant_name=uncertain; policy_number=salah (dapat "9000********0003", harap "POL-UJI-3315"); nik=not_found; event_date=salah (dapat "2026-08-16", harap "2026-08-14"); amount=not_found |
-| `g02_identitas_resolusi_rendah.png` | tesseract | 82.3 | 786 | claimant_name=benar; nik=benar |
-| `g03_resume_medis_scan_2hal.pdf` | tesseract, tesseract | 85.7, 87.4 | 7173 | claimant_name=benar; event_date=not_found |
-| `g04_bukti_bayar_latar_kuning.jpg` | tesseract | 84.9 | 1606 | claimant_name=not_found; document_date=benar; amount=not_found |
-| `g05_formulir_dua_kolom_nama_gelar.jpg` | tesseract | 94.3 | 1586 | claimant_name=salah (dapat "Tgi Kejadian", harap "Hj. S. Aminah Rahayu, S.E."); policy_number=salah (dapat "RUMAHSAKIT", harap "POL-UJI-3315"); nik=not_found; event_date=not_found; amount=not_found |
-| `g06_bukti_bayar_tanggal_sebelum.png` | tesseract | 94.5 | 1515 | claimant_name=not_found; document_date=benar; amount=not_found |
-| `g07_resume_medis_nama_beda.pdf` | tesseract | 93.8 | 1873 | claimant_name=benar; event_date=not_found |
-| `g08_formulir_tabel_polis_beda.png` | tesseract | 93.7 | 1731 | claimant_name=benar; policy_number=benar; nik=not_found; event_date=benar; amount=not_found |
-| `g09_identitas_gelap_buram.jpg` | tesseract | 35.1 | 57493 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `g01_formulir_foto_hp.jpg` | tesseract | 83.7 | 1868 | claimant_name=uncertain; policy_number=salah (dapat "9000********0003", harap "POL-UJI-3315"); nik=not_found; event_date=salah (dapat "2026-08-16", harap "2026-08-14"); amount=not_found |
+| `g02_identitas_resolusi_rendah.png` | tesseract | 82.3 | 999 | claimant_name=benar; nik=benar |
+| `g03_resume_medis_scan_2hal.pdf` | tesseract, tesseract | 85.7, 87.4 | 8841 | claimant_name=benar; event_date=not_found |
+| `g04_bukti_bayar_latar_kuning.jpg` | tesseract | 84.9 | 1961 | claimant_name=not_found; document_date=benar; amount=not_found |
+| `g05_formulir_dua_kolom_nama_gelar.jpg` | tesseract | 94.3 | 1957 | claimant_name=salah (dapat "Tgi Kejadian", harap "Hj. S. Aminah Rahayu, S.E."); policy_number=salah (dapat "RUMAHSAKIT", harap "POL-UJI-3315"); nik=not_found; event_date=not_found; amount=not_found |
+| `g06_bukti_bayar_tanggal_sebelum.png` | tesseract | 94.5 | 1684 | claimant_name=not_found; document_date=benar; amount=not_found |
+| `g07_resume_medis_nama_beda.pdf` | tesseract | 93.8 | 2021 | claimant_name=benar; event_date=not_found |
+| `g08_formulir_tabel_polis_beda.png` | tesseract | 93.7 | 1970 | claimant_name=benar; policy_number=benar; nik=not_found; event_date=benar; amount=not_found |
+| `g09_identitas_gelap_buram.jpg` | tesseract | 35.1 | 60540 | claimant_name=tidak_menebak; nik=tidak_menebak |
 
 ## Perbandingan konfigurasi OCR — formulir klaim berbentuk gambar (3 file)
 
@@ -229,12 +231,12 @@ Akurasi field formulir (nama, polis, NIK, tanggal kejadian, nominal) per konfigu
 
 | Konfigurasi | Field benar | Akurasi | Waktu total (ms) |
 |---|---:|---:|---:|
-| tanpa pra-pemrosesan, PSM 6 (Tahap 5) | 0/15 | 0.0% | 1298 |
-| pra-pemrosesan, PSM 3 | 3/15 | 20.0% | 3443 |
-| pra-pemrosesan, PSM 4 | 3/15 | 20.0% | 3241 |
-| pra-pemrosesan, PSM 6 | 3/15 | 20.0% | 3219 |
-| pra-pemrosesan, PSM 11 | 3/15 | 20.0% | 3510 |
-| pra-pemrosesan, PSM 6+11 (produksi) | 3/15 | 20.0% | 4600 |
+| tanpa pra-pemrosesan, PSM 6 (Tahap 5) | 0/15 | 0.0% | 1444 |
+| pra-pemrosesan, PSM 3 | 3/15 | 20.0% | 3622 |
+| pra-pemrosesan, PSM 4 | 3/15 | 20.0% | 3421 |
+| pra-pemrosesan, PSM 6 | 3/15 | 20.0% | 3308 |
+| pra-pemrosesan, PSM 11 | 3/15 | 20.0% | 3610 |
+| pra-pemrosesan, PSM 6+11 (produksi) | 3/15 | 20.0% | 5477 |
 
 ## Catatan
 

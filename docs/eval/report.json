@@ -11,7 +11,7 @@
     "LOW_QUALITY_DOCUMENT v1",
     "NEEDS_MANUAL_VERIFICATION v1"
   ],
-  "generated_at": "2026-12-21T08:02:49Z",
+  "generated_at": "2026-12-21T09:38:30Z",
   "extractor_version": "rules-v3",
   "engine_versions": [
     "pdftotext 24.02.0",
@@ -34,7 +34,9 @@
             "instances": {},
             "false_positive": null,
             "false_negative": null,
-            "details": null
+            "details": null,
+            "review_items_before": 0,
+            "review_items_after": 0
           },
           {
             "id": "b",
@@ -52,7 +54,9 @@
             "false_negative": null,
             "details": [
               "NAME_MISMATCH [medium] ← b_formulir_klaim_nama_beda.pdf hal.1 claimant_name | 02_identitas.png hal.1 claimant_name"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "c",
@@ -70,7 +74,9 @@
             "false_negative": null,
             "details": [
               "POLICY_MISMATCH [medium] ← c_formulir_klaim_polis_beda.pdf hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "d",
@@ -93,7 +99,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← d_identitas_buram.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← d_identitas_buram.png hal.1 nik",
               "LOW_QUALITY_DOCUMENT [high] ← d_identitas_buram.png hal.1"
-            ]
+            ],
+            "review_items_before": 3,
+            "review_items_after": 2
           },
           {
             "id": "e",
@@ -111,7 +119,9 @@
             "false_negative": null,
             "details": [
               "DATE_INCONSISTENCY [medium] ← e_kuitansi_tanggal_sebelum_kejadian.pdf hal.1 document_date | 01_formulir_klaim.pdf hal.1 event_date | 03_surat_keterangan_medis.pdf hal.1 event_date"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "f",
@@ -129,7 +139,9 @@
             "false_negative": null,
             "details": [
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           }
         ],
         "per_code": [
@@ -203,7 +215,9 @@
         "substantive_fp": 0,
         "substantive_fn": 0,
         "nmv_instances": 2,
-        "finding_instances": 7
+        "finding_instances": 7,
+        "review_items_before": 7,
+        "review_items_after": 6
       },
       "files": [
         {
@@ -216,7 +230,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 14,
+          "duration_ms": 11,
           "fields": [
             {
               "field": "claimant_name",
@@ -270,7 +284,7 @@
           "page_mean_confidence": [
             83.84
           ],
-          "duration_ms": 1143,
+          "duration_ms": 1649,
           "fields": [
             {
               "field": "claimant_name",
@@ -300,7 +314,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 10,
+          "duration_ms": 14,
           "fields": [
             {
               "field": "claimant_name",
@@ -330,7 +344,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 10,
+          "duration_ms": 14,
           "fields": [
             {
               "field": "claimant_name",
@@ -368,7 +382,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 14,
+          "duration_ms": 13,
           "fields": [
             {
               "field": "claimant_name",
@@ -422,7 +436,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 13,
+          "duration_ms": 15,
           "fields": [
             {
               "field": "claimant_name",
@@ -476,7 +490,7 @@
           "page_mean_confidence": [
             40.72
           ],
-          "duration_ms": 1445,
+          "duration_ms": 1822,
           "fields": [
             {
               "field": "claimant_name",
@@ -504,7 +518,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 10,
+          "duration_ms": 20,
           "fields": [
             {
               "field": "claimant_name",
@@ -596,7 +610,7 @@
       "wrong_count": 0,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 2659
+      "total_ms": 3558
     },
     {
       "mode": "scan",
@@ -610,7 +624,9 @@
             "instances": {},
             "false_positive": null,
             "false_negative": null,
-            "details": null
+            "details": null,
+            "review_items_before": 0,
+            "review_items_after": 0
           },
           {
             "id": "b",
@@ -628,7 +644,9 @@
             "false_negative": null,
             "details": [
               "NAME_MISMATCH [medium] ← b_formulir_klaim_nama_beda.pdf hal.1 claimant_name | 02_identitas.png hal.1 claimant_name"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "c",
@@ -646,7 +664,9 @@
             "false_negative": null,
             "details": [
               "POLICY_MISMATCH [medium] ← c_formulir_klaim_polis_beda.pdf hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "d",
@@ -669,7 +689,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← d_identitas_buram.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← d_identitas_buram.png hal.1 nik",
               "LOW_QUALITY_DOCUMENT [high] ← d_identitas_buram.png hal.1"
-            ]
+            ],
+            "review_items_before": 3,
+            "review_items_after": 2
           },
           {
             "id": "e",
@@ -687,7 +709,9 @@
             "false_negative": null,
             "details": [
               "DATE_INCONSISTENCY [medium] ← e_kuitansi_tanggal_sebelum_kejadian.pdf hal.1 document_date | 01_formulir_klaim.pdf hal.1 event_date | 03_surat_keterangan_medis.pdf hal.1 event_date"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           },
           {
             "id": "f",
@@ -705,7 +729,9 @@
             "false_negative": null,
             "details": [
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type"
-            ]
+            ],
+            "review_items_before": 1,
+            "review_items_after": 1
           }
         ],
         "per_code": [
@@ -779,7 +805,9 @@
         "substantive_fp": 0,
         "substantive_fn": 0,
         "nmv_instances": 2,
-        "finding_instances": 7
+        "finding_instances": 7,
+        "review_items_before": 7,
+        "review_items_after": 6
       },
       "files": [
         {
@@ -792,7 +820,7 @@
           "page_mean_confidence": [
             93.52
           ],
-          "duration_ms": 2389,
+          "duration_ms": 3949,
           "fields": [
             {
               "field": "claimant_name",
@@ -846,7 +874,7 @@
           "page_mean_confidence": [
             83.84
           ],
-          "duration_ms": 1132,
+          "duration_ms": 1669,
           "fields": [
             {
               "field": "claimant_name",
@@ -876,7 +904,7 @@
           "page_mean_confidence": [
             95.84
           ],
-          "duration_ms": 2184,
+          "duration_ms": 3128,
           "fields": [
             {
               "field": "claimant_name",
@@ -906,7 +934,7 @@
           "page_mean_confidence": [
             95.63
           ],
-          "duration_ms": 2164,
+          "duration_ms": 2978,
           "fields": [
             {
               "field": "claimant_name",
@@ -944,7 +972,7 @@
           "page_mean_confidence": [
             93.39
           ],
-          "duration_ms": 2387,
+          "duration_ms": 3239,
           "fields": [
             {
               "field": "claimant_name",
@@ -998,7 +1026,7 @@
           "page_mean_confidence": [
             93.56
           ],
-          "duration_ms": 2472,
+          "duration_ms": 3564,
           "fields": [
             {
               "field": "claimant_name",
@@ -1052,7 +1080,7 @@
           "page_mean_confidence": [
             40.72
           ],
-          "duration_ms": 1368,
+          "duration_ms": 2237,
           "fields": [
             {
               "field": "claimant_name",
@@ -1080,7 +1108,7 @@
           "page_mean_confidence": [
             95.63
           ],
-          "duration_ms": 2080,
+          "duration_ms": 3247,
           "fields": [
             {
               "field": "claimant_name",
@@ -1172,7 +1200,7 @@
       "wrong_count": 0,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 16176
+      "total_ms": 24011
     }
   ]
 }

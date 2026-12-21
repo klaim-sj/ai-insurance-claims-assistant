@@ -74,7 +74,7 @@ func (s *Service) loadFindings(ctx context.Context, claimID int64) ([]FindingSou
 	}
 	out := make([]FindingSource, 0, len(rows))
 	for _, r := range rows {
-		f := FindingSource{ID: r.ID, Code: r.FindingCode, Severity: r.Severity, Message: r.Message}
+		f := FindingSource{ID: r.ID, Code: r.FindingCode, Severity: r.Severity, Message: r.Message, Fingerprint: r.Fingerprint}
 		if err := json.Unmarshal(r.EvidenceJson, &f.Evidence); err != nil {
 			return nil, fmt.Errorf("evidence temuan %d: %w", r.ID, err)
 		}
@@ -345,6 +345,14 @@ type FindingNote struct {
 	Uncertain         bool
 }
 
+// GroupNote adalah penjelasan AI untuk satu kelompok verifikasi manual
+// (per dokumen).
+type GroupNote struct {
+	DocumentID        int64
+	Explanation       string
+	RecommendedAction string
+}
+
 // Panel adalah data panel "Ringkasan AI".
 type Panel struct {
 	Enabled   bool
@@ -359,6 +367,7 @@ type Panel struct {
 	InputRejected bool
 	Summary       string
 	Notes         map[int64]FindingNote
+	GroupNotes    map[int64]GroupNote
 	Model         string
 	ServedModel   string
 	Prompt        string
@@ -451,6 +460,13 @@ func (s *Service) GetPanel(ctx context.Context, a claims.Actor, claimID int64) (
 		p.Notes[f.FindingID] = FindingNote{
 			FindingID: f.FindingID, Explanation: Render(f.Explanation, tokens),
 			RecommendedAction: Render(f.RecommendedAction, tokens), EvidenceRefs: f.EvidenceRefs, Uncertain: f.Uncertain,
+		}
+	}
+	p.GroupNotes = map[int64]GroupNote{}
+	for _, d := range out.DocumentChecks {
+		p.GroupNotes[d.DocumentID] = GroupNote{
+			DocumentID: d.DocumentID, Explanation: Render(d.Explanation, tokens),
+			RecommendedAction: Render(d.RecommendedAction, tokens),
 		}
 	}
 	return p, nil

@@ -6,7 +6,7 @@
       "fields": 15,
       "correct": 0,
       "accuracy": 0,
-      "total_ms": 1298,
+      "total_ms": 1444,
       "files": 3
     },
     {
@@ -14,7 +14,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3443,
+      "total_ms": 3622,
       "files": 3
     },
     {
@@ -22,7 +22,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3241,
+      "total_ms": 3421,
       "files": 3
     },
     {
@@ -30,7 +30,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3219,
+      "total_ms": 3308,
       "files": 3
     },
     {
@@ -38,7 +38,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3510,
+      "total_ms": 3610,
       "files": 3
     },
     {
@@ -46,7 +46,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 4600,
+      "total_ms": 5477,
       "files": 3
     }
   ],
@@ -62,7 +62,7 @@
     "LOW_QUALITY_DOCUMENT v1",
     "NEEDS_MANUAL_VERIFICATION v1"
   ],
-  "generated_at": "2026-12-21T08:04:11Z",
+  "generated_at": "2026-12-21T09:40:23Z",
   "extractor_version": "rules-v3",
   "engine_versions": [
     "pdftotext 24.02.0",
@@ -97,7 +97,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 5,
+            "review_items_after": 3
           },
           {
             "id": "gb",
@@ -127,7 +129,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NAME_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "POLICY_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 5
           },
           {
             "id": "gc",
@@ -154,7 +158,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "DATE_INCONSISTENCY [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 document_date | g01_formulir_foto_hp.jpg hal.1 event_date"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 4
           },
           {
             "id": "gd",
@@ -181,7 +187,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NAME_MISMATCH [medium] ← g07_resume_medis_nama_beda.pdf hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 4
           },
           {
             "id": "ge",
@@ -206,7 +214,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "POLICY_MISMATCH [medium] ← g08_formulir_tabel_polis_beda.png hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 4,
+            "review_items_after": 3
           },
           {
             "id": "gf",
@@ -234,7 +244,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | claim_record:claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "LOW_QUALITY_DOCUMENT [high] ← g09_identitas_gelap_buram.jpg hal.1"
-            ]
+            ],
+            "review_items_before": 8,
+            "review_items_after": 5
           },
           {
             "id": "gg",
@@ -259,7 +271,9 @@
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
-            ]
+            ],
+            "review_items_before": 4,
+            "review_items_after": 3
           }
         ],
         "per_code": [
@@ -333,7 +347,9 @@
         "substantive_fp": 1,
         "substantive_fn": 0,
         "nmv_instances": 31,
-        "finding_instances": 39
+        "finding_instances": 39,
+        "review_items_before": 39,
+        "review_items_after": 27
       },
       "files": [
         {
@@ -346,7 +362,7 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1615,
+          "duration_ms": 1673,
           "fields": [
             {
               "field": "claimant_name",
@@ -396,7 +412,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 866,
+          "duration_ms": 993,
           "fields": [
             {
               "field": "claimant_name",
@@ -428,7 +444,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 7630,
+          "duration_ms": 10039,
           "fields": [
             {
               "field": "claimant_name",
@@ -456,7 +472,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1740,
+          "duration_ms": 1922,
           "fields": [
             {
               "field": "claimant_name",
@@ -490,7 +506,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1644,
+          "duration_ms": 1761,
           "fields": [
             {
               "field": "claimant_name",
@@ -538,7 +554,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1634,
+          "duration_ms": 1680,
           "fields": [
             {
               "field": "claimant_name",
@@ -572,7 +588,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 10,
+          "duration_ms": 16,
           "fields": [
             {
               "field": "claimant_name",
@@ -600,7 +616,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1714,
+          "duration_ms": 1960,
           "fields": [
             {
               "field": "claimant_name",
@@ -650,7 +666,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 57278,
+          "duration_ms": 66059,
           "fields": [
             {
               "field": "claimant_name",
@@ -732,7 +748,7 @@
       "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 74131
+      "total_ms": 86103
     },
     {
       "mode": "scan",
@@ -758,7 +774,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 5,
+            "review_items_after": 3
           },
           {
             "id": "gb",
@@ -788,7 +806,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NAME_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "POLICY_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 5
           },
           {
             "id": "gc",
@@ -815,7 +835,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "DATE_INCONSISTENCY [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 document_date | g01_formulir_foto_hp.jpg hal.1 event_date"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 4
           },
           {
             "id": "gd",
@@ -842,7 +864,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NAME_MISMATCH [medium] ← g07_resume_medis_nama_beda.pdf hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 6,
+            "review_items_after": 4
           },
           {
             "id": "ge",
@@ -867,7 +891,9 @@
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "POLICY_MISMATCH [medium] ← g08_formulir_tabel_polis_beda.png hal.1 policy_number | claim_record:policy_number"
-            ]
+            ],
+            "review_items_before": 4,
+            "review_items_after": 3
           },
           {
             "id": "gf",
@@ -895,7 +921,9 @@
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | claim_record:claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "LOW_QUALITY_DOCUMENT [high] ← g09_identitas_gelap_buram.jpg hal.1"
-            ]
+            ],
+            "review_items_before": 8,
+            "review_items_after": 5
           },
           {
             "id": "gg",
@@ -920,7 +948,9 @@
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
-            ]
+            ],
+            "review_items_before": 4,
+            "review_items_after": 3
           }
         ],
         "per_code": [
@@ -994,7 +1024,9 @@
         "substantive_fp": 1,
         "substantive_fn": 0,
         "nmv_instances": 31,
-        "finding_instances": 39
+        "finding_instances": 39,
+        "review_items_before": 39,
+        "review_items_after": 27
       },
       "files": [
         {
@@ -1007,7 +1039,7 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1560,
+          "duration_ms": 1868,
           "fields": [
             {
               "field": "claimant_name",
@@ -1057,7 +1089,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 786,
+          "duration_ms": 999,
           "fields": [
             {
               "field": "claimant_name",
@@ -1089,7 +1121,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 7173,
+          "duration_ms": 8841,
           "fields": [
             {
               "field": "claimant_name",
@@ -1117,7 +1149,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1606,
+          "duration_ms": 1961,
           "fields": [
             {
               "field": "claimant_name",
@@ -1151,7 +1183,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1586,
+          "duration_ms": 1957,
           "fields": [
             {
               "field": "claimant_name",
@@ -1199,7 +1231,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1515,
+          "duration_ms": 1684,
           "fields": [
             {
               "field": "claimant_name",
@@ -1233,7 +1265,7 @@
           "page_mean_confidence": [
             93.83
           ],
-          "duration_ms": 1873,
+          "duration_ms": 2021,
           "fields": [
             {
               "field": "claimant_name",
@@ -1261,7 +1293,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1731,
+          "duration_ms": 1970,
           "fields": [
             {
               "field": "claimant_name",
@@ -1311,7 +1343,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 57493,
+          "duration_ms": 60540,
           "fields": [
             {
               "field": "claimant_name",
@@ -1393,7 +1425,7 @@
       "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 75323
+      "total_ms": 81841
     }
   ]
 }

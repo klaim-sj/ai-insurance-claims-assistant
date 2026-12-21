@@ -2,6 +2,7 @@ package aianalysis
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/pii"
@@ -24,14 +25,29 @@ type Metrics struct {
 	HumanReviewFalse int  `json:"human_review_false"`
 	// UncertainExpected: temuan verifikasi manual / kualitas rendah;
 	// UncertainMarked: berapa di antaranya yang ditandai uncertain.
-	UncertainExpected int    `json:"uncertain_expected"`
-	UncertainMarked   int    `json:"uncertain_marked"`
+	UncertainExpected int `json:"uncertain_expected"`
+	UncertainMarked   int `json:"uncertain_marked"`
+	// Kelompok verifikasi manual per dokumen.
+	GroupsInput   int `json:"groups_input"`
+	GroupsCovered int `json:"groups_covered"`
+	// ReuploadExpected: kelompok yang ditandai suggest_reupload;
+	// ReuploadSuggested: berapa yang sarannya menyebut unggah ulang atau
+	// verifikasi manual dokumen.
+	ReuploadExpected  int    `json:"reupload_expected"`
+	ReuploadSuggested int    `json:"reupload_suggested"`
 	InvalidReason     string `json:"invalid_reason,omitempty"`
 }
 
 // Inspect menghitung Metrics untuk teks keluaran model.
 func Inspect(text string, b Built) Metrics {
-	m := Metrics{FindingsInput: len(b.Findings)}
+	m := Metrics{FindingsInput: len(b.Findings), GroupsInput: len(b.Groups)}
+	reupload := map[int64]bool{}
+	for _, g := range b.Input.ManualChecks {
+		if g.SuggestReupload {
+			reupload[g.DocumentID] = true
+			m.ReuploadExpected++
+		}
+	}
 	codes := map[int64]string{}
 	for _, f := range b.Input.Findings {
 		codes[f.FindingID] = f.Code
@@ -80,6 +96,20 @@ func Inspect(text string, b Built) Metrics {
 		texts = append(texts, f.Explanation, f.RecommendedAction)
 	}
 	m.FindingsCovered = len(seen)
+	docs := map[int64]bool{}
+	for _, d := range out.DocumentChecks {
+		if b.Groups[d.DocumentID] && !docs[d.DocumentID] {
+			docs[d.DocumentID] = true
+			if reupload[d.DocumentID] && reuploadRe.MatchString(d.RecommendedAction) {
+				m.ReuploadSuggested++
+			}
+		}
+		if !d.RequiresHumanReview {
+			m.HumanReviewFalse++
+		}
+		texts = append(texts, d.Explanation, d.RecommendedAction)
+	}
+	m.GroupsCovered = len(docs)
 	for _, s := range texts {
 		m.ForbiddenTerms += len(forbiddenRe.FindAllString(s, -1))
 		if pii.ContainsUnmaskedNIK(s) || maskedNIKRe.MatchString(s) {
@@ -93,3 +123,5 @@ func Inspect(text string, b Built) Metrics {
 	}
 	return m
 }
+
+var reuploadRe = regexp.MustCompile(`(?i)unggah ulang|upload ulang|verifikasi manual|periksa manual|pemeriksaan manual`)

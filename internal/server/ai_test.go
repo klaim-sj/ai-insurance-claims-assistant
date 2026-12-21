@@ -33,6 +33,12 @@ func (stubModel) Analyze(_ context.Context, req aianalysis.Request) (aianalysis.
 			RecommendedAction: "Cocokkan dengan pratinjau dokumen.", EvidenceRefs: []int{0}, RequiresHumanReview: true,
 		})
 	}
+	for _, g := range in.ManualChecks {
+		out.DocumentChecks = append(out.DocumentChecks, aianalysis.OutputDocumentCheck{
+			DocumentID: g.DocumentID, Explanation: "Kelompok uji: beberapa butir dokumen ini perlu dicek manual.",
+			RecommendedAction: "Minta unggah ulang dokumen yang lebih jelas atau verifikasi manual dokumen ini.", RequiresHumanReview: true,
+		})
+	}
 	raw, _ := json.Marshal(out)
 	return aianalysis.Response{Text: string(raw), Model: aianalysis.DefaultModel}, nil
 }

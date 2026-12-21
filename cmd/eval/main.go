@@ -283,6 +283,11 @@ func run(samples, outDir, dataset string, holdout bool, timeout time.Duration) e
 			return err
 		}
 	}
+	if aiEval {
+		// Mode -ai hanya menulis laporan AI; laporan OCR/temuan set ini
+		// (beserta catatan holdout dan perbandingan PSM) dibuat `make eval`.
+		return nil
+	}
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
