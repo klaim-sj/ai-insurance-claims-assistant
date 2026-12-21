@@ -1,12 +1,12 @@
 {
-  "note": "Holdout2 dibuat dan di-commit sebelum perbaikan Tahap 5.5 ditulis, tidak dipakai menyetel, dan dijalankan dengan kode final sekali; baseline kode Tahap 5 ada di docs/eval/holdout2-baseline/. Dilaporkan apa adanya.",
+  "note": "Holdout2 SUDAH DILIHAT (bukan uji independen): hasil dan rinciannya dianalisis setelah Tahap 5.5 dan menjadi dasar usulan Tahap 5.6. Angka di sini tidak lagi menjadi bukti generalisasi; set uji independen berikutnya adalah holdout3 (disediakan terpisah). Label khas holdout2 tetap tidak ditambahkan ke konfigurasi.",
   "psm_comparison": [
     {
       "config": "tanpa pra-pemrosesan, PSM 6 (Tahap 5)",
       "fields": 15,
       "correct": 0,
       "accuracy": 0,
-      "total_ms": 1215,
+      "total_ms": 1283,
       "files": 3
     },
     {
@@ -14,7 +14,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3047,
+      "total_ms": 3545,
       "files": 3
     },
     {
@@ -22,7 +22,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3192,
+      "total_ms": 3404,
       "files": 3
     },
     {
@@ -30,7 +30,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3049,
+      "total_ms": 3491,
       "files": 3
     },
     {
@@ -38,7 +38,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 2965,
+      "total_ms": 3570,
       "files": 3
     },
     {
@@ -46,7 +46,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 4310,
+      "total_ms": 5194,
       "files": 3
     }
   ],
@@ -55,15 +55,15 @@
   "holdout": true,
   "rule_versions": [
     "MISSING_DOCUMENT v1",
-    "MISSING_FIELD v2",
+    "MISSING_FIELD v3",
     "NAME_MISMATCH v2",
     "POLICY_MISMATCH v2",
     "DATE_INCONSISTENCY v1",
     "LOW_QUALITY_DOCUMENT v1",
     "NEEDS_MANUAL_VERIFICATION v1"
   ],
-  "generated_at": "2026-11-26T10:04:17Z",
-  "extractor_version": "rules-v2",
+  "generated_at": "2026-12-21T07:29:52Z",
+  "extractor_version": "rules-v3",
   "engine_versions": [
     "pdftotext 24.02.0",
     "tesseract 5.3.4"
@@ -82,24 +82,20 @@
             "title": "Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna)",
             "expected": null,
             "predicted": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
             ]
           },
@@ -110,25 +106,25 @@
               "NAME_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
               "NAME_MISMATCH",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "instances": {
-              "MISSING_FIELD": 4,
               "NAME_MISMATCH": 1,
+              "NEEDS_MANUAL_VERIFICATION": 4,
               "POLICY_MISMATCH": 1
             },
             "false_positive": [
-              "MISSING_FIELD",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NAME_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "POLICY_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 policy_number | claim_record:policy_number"
             ]
@@ -140,27 +136,24 @@
               "DATE_INCONSISTENCY"
             ],
             "predicted": [
-              "MISSING_FIELD",
+              "DATE_INCONSISTENCY",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "DATE_INCONSISTENCY": 1,
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
-            "false_negative": [
-              "DATE_INCONSISTENCY"
-            ],
+            "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 amount",
-              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
+              "DATE_INCONSISTENCY [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 document_date | g01_formulir_foto_hp.jpg hal.1 event_date"
             ]
           },
           {
@@ -170,26 +163,22 @@
               "NAME_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
               "NAME_MISMATCH",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
               "NAME_MISMATCH": 1,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g07_resume_medis_nama_beda.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g07_resume_medis_nama_beda.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NAME_MISMATCH [medium] ← g07_resume_medis_nama_beda.pdf hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
             ]
@@ -201,21 +190,21 @@
               "POLICY_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "instances": {
-              "MISSING_FIELD": 3,
+              "NEEDS_MANUAL_VERIFICATION": 3,
               "POLICY_MISMATCH": 1
             },
             "false_positive": [
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "POLICY_MISMATCH [medium] ← g08_formulir_tabel_polis_beda.png hal.1 policy_number | claim_record:policy_number"
             ]
           },
@@ -228,26 +217,21 @@
             ],
             "predicted": [
               "LOW_QUALITY_DOCUMENT",
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
               "LOW_QUALITY_DOCUMENT": 1,
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 3
+              "NEEDS_MANUAL_VERIFICATION": 7
             },
-            "false_positive": [
-              "MISSING_FIELD"
-            ],
+            "false_positive": null,
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
               "NEEDS_MANUAL_VERIFICATION [low] ← g09_identitas_gelap_buram.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g09_identitas_gelap_buram.jpg hal.1 nik",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | claim_record:claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "LOW_QUALITY_DOCUMENT [high] ← g09_identitas_gelap_buram.jpg hal.1"
             ]
@@ -260,21 +244,21 @@
             ],
             "predicted": [
               "MISSING_DOCUMENT",
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
               "MISSING_DOCUMENT": 2,
-              "MISSING_FIELD": 2
+              "NEEDS_MANUAL_VERIFICATION": 2
             },
             "false_positive": [
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
             ]
           }
         ],
@@ -290,9 +274,9 @@
           {
             "code": "MISSING_FIELD",
             "tp": 0,
-            "fp": 7,
+            "fp": 0,
             "fn": 0,
-            "precision": 0,
+            "precision": null,
             "recall": null
           },
           {
@@ -313,11 +297,11 @@
           },
           {
             "code": "DATE_INCONSISTENCY",
-            "tp": 0,
+            "tp": 1,
             "fp": 0,
-            "fn": 1,
-            "precision": null,
-            "recall": 0
+            "fn": 0,
+            "precision": 1,
+            "recall": 1
           },
           {
             "code": "LOW_QUALITY_DOCUMENT",
@@ -330,26 +314,26 @@
           {
             "code": "NEEDS_MANUAL_VERIFICATION",
             "tp": 1,
-            "fp": 3,
+            "fp": 6,
             "fn": 0,
-            "precision": 0.25,
+            "precision": 0.1429,
             "recall": 1
           }
         ],
-        "tp": 6,
-        "fp": 11,
-        "fn": 1,
-        "precision": 0.3529,
-        "recall": 0.8571,
-        "tp_evidence_complete": 6,
+        "tp": 7,
+        "fp": 7,
+        "fn": 0,
+        "precision": 0.5,
+        "recall": 1,
+        "tp_evidence_complete": 7,
         "invalid_findings": 0,
-        "substantive_precision": 0.3846,
-        "substantive_recall": 0.8333,
-        "substantive_tp": 5,
-        "substantive_fp": 8,
-        "substantive_fn": 1,
-        "nmv_instances": 6,
-        "finding_instances": 42
+        "substantive_precision": 0.8571,
+        "substantive_recall": 1,
+        "substantive_tp": 6,
+        "substantive_fp": 1,
+        "substantive_fn": 0,
+        "nmv_instances": 31,
+        "finding_instances": 39
       },
       "files": [
         {
@@ -362,13 +346,15 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1504,
+          "duration_ms": 1579,
           "fields": [
             {
               "field": "claimant_name",
               "expected": "Siti Aminah Rahayu",
-              "status": "not_found",
-              "outcome": "not_found"
+              "got": "POL-UJI-3315",
+              "status": "uncertain",
+              "confidence": 0,
+              "outcome": "uncertain"
             },
             {
               "field": "policy_number",
@@ -387,8 +373,10 @@
             {
               "field": "event_date",
               "expected": "2026-08-14",
-              "status": "not_found",
-              "outcome": "not_found"
+              "got": "2026-08-16",
+              "status": "found",
+              "confidence": 91.77,
+              "outcome": "salah"
             },
             {
               "field": "amount",
@@ -408,7 +396,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 771,
+          "duration_ms": 851,
           "fields": [
             {
               "field": "claimant_name",
@@ -440,7 +428,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 6687,
+          "duration_ms": 8371,
           "fields": [
             {
               "field": "claimant_name",
@@ -468,7 +456,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1599,
+          "duration_ms": 1699,
           "fields": [
             {
               "field": "claimant_name",
@@ -502,7 +490,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1531,
+          "duration_ms": 1617,
           "fields": [
             {
               "field": "claimant_name",
@@ -550,7 +538,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1437,
+          "duration_ms": 1669,
           "fields": [
             {
               "field": "claimant_name",
@@ -584,7 +572,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 9,
+          "duration_ms": 11,
           "fields": [
             {
               "field": "claimant_name",
@@ -612,7 +600,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1672,
+          "duration_ms": 1740,
           "fields": [
             {
               "field": "claimant_name",
@@ -662,7 +650,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 46461,
+          "duration_ms": 54980,
           "fields": [
             {
               "field": "claimant_name",
@@ -687,8 +675,8 @@
           "total": 8,
           "correct": 4,
           "wrong": 1,
-          "uncertain": 0,
-          "not_found": 3,
+          "uncertain": 1,
+          "not_found": 2,
           "accuracy": 0.5
         },
         {
@@ -713,9 +701,9 @@
           "field": "event_date",
           "total": 5,
           "correct": 1,
-          "wrong": 0,
+          "wrong": 1,
           "uncertain": 0,
-          "not_found": 4,
+          "not_found": 3,
           "accuracy": 0.2
         },
         {
@@ -739,12 +727,12 @@
       ],
       "overall_accuracy": 0.3333,
       "total_fields": 27,
-      "uncertain_count": 0,
-      "not_found_count": 15,
-      "wrong_count": 3,
+      "uncertain_count": 1,
+      "not_found_count": 13,
+      "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 61671
+      "total_ms": 72517
     },
     {
       "mode": "scan",
@@ -755,24 +743,20 @@
             "title": "Set lengkap (foto HP, resolusi rendah, scan 2 halaman, latar warna)",
             "expected": null,
             "predicted": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
             ]
           },
@@ -783,25 +767,25 @@
               "NAME_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
               "NAME_MISMATCH",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "instances": {
-              "MISSING_FIELD": 4,
               "NAME_MISMATCH": 1,
+              "NEEDS_MANUAL_VERIFICATION": 4,
               "POLICY_MISMATCH": 1
             },
             "false_positive": [
-              "MISSING_FIELD",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "NAME_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "POLICY_MISMATCH [medium] ← g05_formulir_dua_kolom_nama_gelar.jpg hal.1 policy_number | claim_record:policy_number"
             ]
@@ -813,27 +797,24 @@
               "DATE_INCONSISTENCY"
             ],
             "predicted": [
-              "MISSING_FIELD",
+              "DATE_INCONSISTENCY",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "DATE_INCONSISTENCY": 1,
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
-            "false_negative": [
-              "DATE_INCONSISTENCY"
-            ],
+            "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 amount",
-              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
+              "DATE_INCONSISTENCY [medium] ← g06_bukti_bayar_tanggal_sebelum.png hal.1 document_date | g01_formulir_foto_hp.jpg hal.1 event_date"
             ]
           },
           {
@@ -843,26 +824,22 @@
               "NAME_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
               "NAME_MISMATCH",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
-              "MISSING_FIELD": 5,
               "NAME_MISMATCH": 1,
-              "NEEDS_MANUAL_VERIFICATION": 1
+              "NEEDS_MANUAL_VERIFICATION": 5
             },
             "false_positive": [
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
-              "MISSING_FIELD [medium] ← g07_resume_medis_nama_beda.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g07_resume_medis_nama_beda.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NAME_MISMATCH [medium] ← g07_resume_medis_nama_beda.pdf hal.1 claimant_name | g02_identitas_resolusi_rendah.png hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number"
             ]
@@ -874,21 +851,21 @@
               "POLICY_MISMATCH"
             ],
             "predicted": [
-              "MISSING_FIELD",
+              "NEEDS_MANUAL_VERIFICATION",
               "POLICY_MISMATCH"
             ],
             "instances": {
-              "MISSING_FIELD": 3,
+              "NEEDS_MANUAL_VERIFICATION": 3,
               "POLICY_MISMATCH": 1
             },
             "false_positive": [
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
               "POLICY_MISMATCH [medium] ← g08_formulir_tabel_polis_beda.png hal.1 policy_number | claim_record:policy_number"
             ]
           },
@@ -901,26 +878,21 @@
             ],
             "predicted": [
               "LOW_QUALITY_DOCUMENT",
-              "MISSING_FIELD",
               "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
               "LOW_QUALITY_DOCUMENT": 1,
-              "MISSING_FIELD": 5,
-              "NEEDS_MANUAL_VERIFICATION": 3
+              "NEEDS_MANUAL_VERIFICATION": 7
             },
-            "false_positive": [
-              "MISSING_FIELD"
-            ],
+            "false_positive": null,
             "false_negative": null,
             "details": [
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g01_formulir_foto_hp.jpg hal.1 event_date",
               "NEEDS_MANUAL_VERIFICATION [low] ← g09_identitas_gelap_buram.jpg hal.1 claimant_name",
               "NEEDS_MANUAL_VERIFICATION [low] ← g09_identitas_gelap_buram.jpg hal.1 nik",
-              "MISSING_FIELD [medium] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g03_resume_medis_scan_2hal.pdf hal.1 event_date",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount",
+              "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 claimant_name | claim_record:claimant_name",
               "NEEDS_MANUAL_VERIFICATION [medium] ← g01_formulir_foto_hp.jpg hal.1 policy_number | claim_record:policy_number",
               "LOW_QUALITY_DOCUMENT [high] ← g09_identitas_gelap_buram.jpg hal.1"
             ]
@@ -933,21 +905,21 @@
             ],
             "predicted": [
               "MISSING_DOCUMENT",
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "instances": {
               "MISSING_DOCUMENT": 2,
-              "MISSING_FIELD": 2
+              "NEEDS_MANUAL_VERIFICATION": 2
             },
             "false_positive": [
-              "MISSING_FIELD"
+              "NEEDS_MANUAL_VERIFICATION"
             ],
             "false_negative": null,
             "details": [
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
               "MISSING_DOCUMENT [high] ← checklist:document_type | claim_record:product_type",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
-              "MISSING_FIELD [medium] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 claimant_name",
+              "NEEDS_MANUAL_VERIFICATION [low] ← g04_bukti_bayar_latar_kuning.jpg hal.1 amount"
             ]
           }
         ],
@@ -963,9 +935,9 @@
           {
             "code": "MISSING_FIELD",
             "tp": 0,
-            "fp": 7,
+            "fp": 0,
             "fn": 0,
-            "precision": 0,
+            "precision": null,
             "recall": null
           },
           {
@@ -986,11 +958,11 @@
           },
           {
             "code": "DATE_INCONSISTENCY",
-            "tp": 0,
+            "tp": 1,
             "fp": 0,
-            "fn": 1,
-            "precision": null,
-            "recall": 0
+            "fn": 0,
+            "precision": 1,
+            "recall": 1
           },
           {
             "code": "LOW_QUALITY_DOCUMENT",
@@ -1003,26 +975,26 @@
           {
             "code": "NEEDS_MANUAL_VERIFICATION",
             "tp": 1,
-            "fp": 3,
+            "fp": 6,
             "fn": 0,
-            "precision": 0.25,
+            "precision": 0.1429,
             "recall": 1
           }
         ],
-        "tp": 6,
-        "fp": 11,
-        "fn": 1,
-        "precision": 0.3529,
-        "recall": 0.8571,
-        "tp_evidence_complete": 6,
+        "tp": 7,
+        "fp": 7,
+        "fn": 0,
+        "precision": 0.5,
+        "recall": 1,
+        "tp_evidence_complete": 7,
         "invalid_findings": 0,
-        "substantive_precision": 0.3846,
-        "substantive_recall": 0.8333,
-        "substantive_tp": 5,
-        "substantive_fp": 8,
-        "substantive_fn": 1,
-        "nmv_instances": 6,
-        "finding_instances": 42
+        "substantive_precision": 0.8571,
+        "substantive_recall": 1,
+        "substantive_tp": 6,
+        "substantive_fp": 1,
+        "substantive_fn": 0,
+        "nmv_instances": 31,
+        "finding_instances": 39
       },
       "files": [
         {
@@ -1035,13 +1007,15 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1463,
+          "duration_ms": 1514,
           "fields": [
             {
               "field": "claimant_name",
               "expected": "Siti Aminah Rahayu",
-              "status": "not_found",
-              "outcome": "not_found"
+              "got": "POL-UJI-3315",
+              "status": "uncertain",
+              "confidence": 0,
+              "outcome": "uncertain"
             },
             {
               "field": "policy_number",
@@ -1060,8 +1034,10 @@
             {
               "field": "event_date",
               "expected": "2026-08-14",
-              "status": "not_found",
-              "outcome": "not_found"
+              "got": "2026-08-16",
+              "status": "found",
+              "confidence": 91.77,
+              "outcome": "salah"
             },
             {
               "field": "amount",
@@ -1081,7 +1057,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 884,
+          "duration_ms": 819,
           "fields": [
             {
               "field": "claimant_name",
@@ -1113,7 +1089,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 6930,
+          "duration_ms": 8013,
           "fields": [
             {
               "field": "claimant_name",
@@ -1141,7 +1117,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1552,
+          "duration_ms": 1660,
           "fields": [
             {
               "field": "claimant_name",
@@ -1175,7 +1151,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1442,
+          "duration_ms": 1478,
           "fields": [
             {
               "field": "claimant_name",
@@ -1223,7 +1199,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1495,
+          "duration_ms": 1520,
           "fields": [
             {
               "field": "claimant_name",
@@ -1257,7 +1233,7 @@
           "page_mean_confidence": [
             93.83
           ],
-          "duration_ms": 1690,
+          "duration_ms": 1705,
           "fields": [
             {
               "field": "claimant_name",
@@ -1285,7 +1261,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1425,
+          "duration_ms": 1631,
           "fields": [
             {
               "field": "claimant_name",
@@ -1335,7 +1311,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 45487,
+          "duration_ms": 55249,
           "fields": [
             {
               "field": "claimant_name",
@@ -1360,8 +1336,8 @@
           "total": 8,
           "correct": 4,
           "wrong": 1,
-          "uncertain": 0,
-          "not_found": 3,
+          "uncertain": 1,
+          "not_found": 2,
           "accuracy": 0.5
         },
         {
@@ -1386,9 +1362,9 @@
           "field": "event_date",
           "total": 5,
           "correct": 1,
-          "wrong": 0,
+          "wrong": 1,
           "uncertain": 0,
-          "not_found": 4,
+          "not_found": 3,
           "accuracy": 0.2
         },
         {
@@ -1412,12 +1388,12 @@
       ],
       "overall_accuracy": 0.3333,
       "total_fields": 27,
-      "uncertain_count": 0,
-      "not_found_count": 15,
-      "wrong_count": 3,
+      "uncertain_count": 1,
+      "not_found_count": 13,
+      "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 62368
+      "total_ms": 73589
     }
   ]
 }
