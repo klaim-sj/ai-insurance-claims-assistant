@@ -126,11 +126,50 @@
             </div>
             {{end}}
           </div>
+          {{if eq .Status "open"}}{{with aiNote $.Data.AI .ID}}
+          <div class="mt-3 rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
+            <p class="text-xs font-semibold uppercase tracking-wide text-violet-800">Penjelasan AI <span class="font-normal normal-case">(bahan bantu, bukan keputusan)</span>{{if .Uncertain}} · <span class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">bukti lemah — periksa manual</span>{{end}}</p>
+            <p class="mt-1">{{.Explanation}}</p>
+            <p class="mt-1"><span class="font-medium">Saran:</span> {{.RecommendedAction}}</p>
+          </div>
+          {{end}}{{end}}
         </li>
         {{end}}
       </ul>
       {{else}}
       <p class="mt-4 text-sm text-slate-600">Belum ada temuan. Validasi berjalan otomatis setelah semua dokumen klaim selesai diproses; tidak adanya temuan bukan berarti klaim sudah diperiksa — petugas tetap meninjau dokumen.</p>
+      {{end}}
+      {{end}}
+    </section>
+
+    <section id="ai-summary" aria-labelledby="ai-heading" class="rounded-lg border border-violet-200 bg-white p-6 shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="ai-heading" class="text-base font-semibold">Ringkasan AI</h2>
+          <p class="mt-1 max-w-2xl text-xs text-slate-500">Dibuat AI dari temuan aturan di atas, dengan nilai pribadi disamarkan saat dikirim ke model. <strong>Bahan bantu, bukan keputusan klaim</strong>; selalu cek bukti di panel Temuan.</p>
+        </div>
+        {{if $.Data.AI.CanRun}}{{if $.Data.AI.HasFindings}}
+        <form method="post" action="/claims/{{.Claim.ID}}/ai">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">{{if $.Data.AI.Status}}Buat ulang ringkasan{{else}}Buat ringkasan{{end}}</button>
+        </form>
+        {{end}}{{end}}
+      </div>
+      {{with $.Data.AI}}
+      {{if not .Enabled}}
+      <p class="mt-4 text-sm text-slate-600">Ringkasan AI tidak aktif di server ini.</p>
+      {{else if eq .Status "completed"}}
+      {{if .Stale}}<p role="status" class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Temuan berubah sejak ringkasan ini dibuat; buat ulang ringkasan untuk versi terbaru.</p>{{end}}
+      <p class="mt-4 text-sm text-slate-800">{{.Summary}}</p>
+      <p class="mt-2 text-xs text-slate-500">Model {{if .ServedModel}}{{.ServedModel}}{{else}}{{.Model}}{{end}} · prompt {{.Prompt}} · {{datetime .UpdatedAt}}. Penjelasan per temuan ada di panel Temuan.</p>
+      {{else if eq .Status "running"}}
+      <p class="mt-4 text-sm text-slate-600">Ringkasan sedang dibuat… muat ulang halaman sebentar lagi.</p>
+      {{else if eq .Status "failed"}}
+      <p role="alert" class="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{{.ErrorLabel}} <span class="text-xs">(kode {{.ErrorCode}})</span> Temuan aturan di atas tetap berlaku.</p>
+      {{else if .HasFindings}}
+      <p class="mt-4 text-sm text-slate-600">Belum ada ringkasan AI untuk temuan saat ini.</p>
+      {{else}}
+      <p class="mt-4 text-sm text-slate-600">Tidak ada temuan terbuka untuk diringkas.</p>
       {{end}}
       {{end}}
     </section>

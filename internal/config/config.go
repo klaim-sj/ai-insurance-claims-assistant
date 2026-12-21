@@ -34,6 +34,11 @@ type Config struct {
 	OCRPSM string
 	// ExtractionLabelsFile: file JSON sinonim label (kosong = bawaan).
 	ExtractionLabelsFile string
+	// AIEnabled: ringkasan AI (Tahap 6) aktif. Default: aktif hanya bila
+	// ANTHROPIC_API_KEY diisi (nilainya tidak disimpan di Config).
+	AIEnabled bool
+	// AIModel: model Claude untuk ringkasan AI.
+	AIModel string
 }
 
 // Nilai default worker OCR.
@@ -41,6 +46,9 @@ const (
 	DefaultWorkerConcurrency = 2
 	DefaultOCRTimeout        = 60 * time.Second
 )
+
+// DefaultAIModel: model Claude default untuk ringkasan AI.
+const DefaultAIModel = "claude-opus-5-5"
 
 // DefaultStorageDir dipakai bila STORAGE_DIR kosong.
 const DefaultStorageDir = "storage/documents"
@@ -104,6 +112,21 @@ func Load(getenv func(string) string) (cfg Config, warnings []string, err error)
 		cfg.OCRPSM = v
 	}
 	cfg.ExtractionLabelsFile = strings.TrimSpace(getenv("EXTRACTION_LABELS_FILE"))
+
+	switch v := strings.ToLower(strings.TrimSpace(getenv("AI_ENABLED"))); v {
+	case "", "auto":
+		cfg.AIEnabled = strings.TrimSpace(getenv("ANTHROPIC_API_KEY")) != ""
+	case "true":
+		cfg.AIEnabled = true
+	case "false":
+		cfg.AIEnabled = false
+	default:
+		return Config{}, nil, errors.New("AI_ENABLED harus auto, true, atau false")
+	}
+	cfg.AIModel = strings.TrimSpace(getenv("AI_MODEL"))
+	if cfg.AIModel == "" {
+		cfg.AIModel = DefaultAIModel
+	}
 
 	cfg.TrustProxy = strings.EqualFold(strings.TrimSpace(getenv("TRUST_PROXY")), "true")
 

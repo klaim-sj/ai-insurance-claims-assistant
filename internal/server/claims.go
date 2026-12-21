@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/audit"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/auth"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/authz"
@@ -38,6 +39,7 @@ func (s *Server) claimRoutes(r chi.Router) {
 		r.With(s.requirePerm(authz.PermClaimsEdit)).Post("/", s.claimUpdate)
 		r.With(s.requirePerm(authz.PermClaimsTransition)).Post("/status", s.claimTransition)
 		r.With(s.requirePerm(authz.PermValidationRun)).Post("/validation", s.validationRun)
+		r.With(s.requirePerm(authz.PermAIRun)).Post("/ai", s.aiRun)
 		s.documentRoutes(r)
 	})
 }
@@ -435,6 +437,9 @@ type claimDetailData struct {
 	// CanSuggestNeedDocuments: petugas dapat memilih "Perlu dokumen" dari
 	// status saat ini (konfirmasi tetap lewat form ubah status).
 	CanSuggestNeedDocuments bool
+
+	// Tahap 6: ringkasan AI (bahan bantu, bukan keputusan).
+	AI aianalysis.Panel
 }
 
 // comparisonRow adalah satu baris "data terdeteksi vs data klaim".
@@ -503,6 +508,10 @@ func (s *Server) renderDetailWith(w http.ResponseWriter, r *http.Request, status
 	data.CanRunValidation = authz.Can(u.Role, authz.PermValidationRun) && det.Status != claims.StatusClosed &&
 		det.Status != claims.StatusDraft
 	data.CanSuggestNeedDocuments = slices.Contains(det.NextStatuses, claims.StatusNeedDocuments)
+	if data.AI, err = s.ai.GetPanel(ctx, a, det.Claim.ID); err != nil {
+		s.claimServiceError(w, r, err)
+		return
+	}
 	s.render(w, r, status, "claim_detail", pageData{
 		Title: det.Claim.ClaimNumber, Active: "/claims", Error: o.Error, Data: data,
 	})
@@ -516,6 +525,27 @@ func (s *Server) claimDetail(w http.ResponseWriter, r *http.Request) {
 		to = string(st)
 	}
 	s.renderDetail(w, r, http.StatusOK, "", to, "")
+}
+
+// aiRun memasukkan job ringkasan AI (atas temuan open saat ini).
+func (s *Server) aiRun(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	u := userFrom(ctx)
+	id := claimIDFrom(ctx)
+	err := s.ai.RequestRun(ctx, actorOf(u), id)
+	switch {
+	case errors.Is(err, aianalysis.ErrDisabled), errors.Is(err, aianalysis.ErrNoFindings), errors.Is(err, aianalysis.ErrClaimClosed):
+		s.renderDetail(w, r, http.StatusConflict, "Ringkasan AI tidak dapat dibuat: "+err.Error()+".", "", "")
+		return
+	case errors.Is(err, aianalysis.ErrNotFound):
+		s.notFound(w, r)
+		return
+	case err != nil:
+		s.claimServiceError(w, r, err)
+		return
+	}
+	s.sm.Put(ctx, sessFlash, "Ringkasan AI dimasukkan ke antrean. Muat ulang halaman sebentar lagi.")
+	http.Redirect(w, r, fmt.Sprintf("/claims/%d#ai-summary", id), http.StatusSeeOther)
 }
 
 // validationRun memasukkan job validasi ulang. Hasil tampil setelah job

@@ -29,7 +29,7 @@ else
   TW_ARCH := x64
 endif
 
-.PHONY: help run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval ocr-check
+.PHONY: help run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval eval-ai ocr-check
 
 help:
 	@echo "Target: run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval ocr-check"
@@ -87,6 +87,12 @@ eval: ocr-check
 	go run ./cmd/eval -samples sample-data/holdout -out docs/eval/holdout -dataset holdout -holdout -psm-compare -note "$(HOLDOUT_NOTE)"
 	go run ./cmd/eval -samples sample-data/holdout2 -out docs/eval/holdout2 -dataset holdout2 -holdout -psm-compare -note "$(HOLDOUT2_NOTE)"
 	go run ./cmd/eval -summarize docs/eval,docs/eval/holdout,docs/eval/holdout2,docs/eval/holdout2-baseline -out docs/eval/summary.md
+
+# Evaluasi ringkasan AI (Tahap 6) pada dataset utama dengan model sungguhan:
+# butuh ANTHROPIC_API_KEY (berbayar; tidak dijalankan di CI). Tanpa key,
+# laporan docs/eval/ai/report.md ditandai "tidak dijalankan".
+eval-ai: ocr-check
+	go run ./cmd/eval -samples sample-data -out docs/eval -dataset utama -ai
 
 seed: db-check
 	go run ./cmd/seed

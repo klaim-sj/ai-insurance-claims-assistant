@@ -21,6 +21,14 @@ Acuan desain: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 
 ## Status
 
+> **Keterbatasan evaluasi (dicatat sejak Tahap 6).** Set `sample-data/`,
+> `sample-data/holdout/`, dan `sample-data/holdout2/` sudah dipakai untuk
+> menyetel atau dianalisis rinci. Ketahanan OCR dan aturan validasi karena itu
+> **belum diuji secara independen**; angka di `docs/eval/` adalah angka set
+> pengembangan. Uji independen menunggu holdout3 (dibuat terpisah, tidak oleh
+> pihak yang menyetel aturan).
+
+
 | Tahap | Cakupan | Status |
 |---|---|---|
 | 1. Fondasi | Skema DB, login/logout, session, CSRF, rate limit, RBAC, audit log, layout | ✅ |

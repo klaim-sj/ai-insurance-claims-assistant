@@ -18,6 +18,7 @@ sql:
       - "migrations/00012_validation.sql"
       - "migrations/00013_validation_v2.sql"
       - "migrations/00014_field_status_reason.sql"
+      - "migrations/00015_ai_analyses.sql"
     queries: "db/queries"
     gen:
       go:
