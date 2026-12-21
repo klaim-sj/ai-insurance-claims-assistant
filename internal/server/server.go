@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/audit"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/auth"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/authz"
@@ -44,6 +45,8 @@ type Options struct {
 	Documents *documents.Service
 	// Validation opsional; bila nil dibuat dari Pool dan Claims.
 	Validation *validation.Service
+	// AI opsional; bila nil fitur ringkasan AI nonaktif.
+	AI *aianalysis.Service
 	// Queue: antrean pemrosesan dokumen. Bila nil, dibuat client River
 	// insert-only dari Pool (job diproses oleh worker terpisah).
 	Queue  documents.Queue
@@ -65,6 +68,7 @@ type Server struct {
 	claims  *claims.Service
 	docs    *documents.Service
 	val     *validation.Service
+	ai      *aianalysis.Service
 	// uploadReadTimeout: perpanjangan read deadline khusus route unggah.
 	uploadReadTimeout time.Duration
 	log               *slog.Logger
@@ -110,6 +114,9 @@ func New(o Options) (*Server, error) {
 	if vq, ok := o.Queue.(validation.Queue); ok {
 		o.Validation.SetQueue(vq)
 	}
+	if o.AI == nil {
+		o.AI = aianalysis.NewService(o.Pool, nil, o.Logger)
+	}
 	tmpl, err := parseTemplates(web.Templates())
 	if err != nil {
 		return nil, err
@@ -134,6 +141,7 @@ func New(o Options) (*Server, error) {
 		claims:  o.Claims,
 		docs:    o.Documents,
 		val:     o.Validation,
+		ai:      o.AI,
 
 		uploadReadTimeout: o.UploadReadTimeout,
 		log:               o.Logger,

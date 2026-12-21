@@ -46,6 +46,10 @@ type Service struct {
 	queue  Queue
 	// Now dapat diganti di test (tanggal "hari ini" untuk aturan tanggal).
 	Now func() time.Time
+	// AfterRun dipanggil setelah validasi selesai dan status klaim
+	// diperbarui (mis. memasukkan job analisis AI). Kegagalannya hanya
+	// dicatat di log; hasil validasi tetap berlaku.
+	AfterRun func(ctx context.Context, claimID int64, res RunResult) error
 }
 
 // NewService membuat Service.
@@ -157,6 +161,11 @@ func (s *Service) Run(ctx context.Context, claimID int64, trigger string) (RunRe
 	}
 	s.log.Info("validasi klaim selesai", "claim_id", claimID, "trigger", trigger, "open", res.Open,
 		"created", res.Created, "resolved", res.Resolved, "status_changed", res.StatusChanged)
+	if s.AfterRun != nil {
+		if err := s.AfterRun(ctx, claimID, res); err != nil {
+			s.log.Warn("langkah setelah validasi gagal", "claim_id", claimID)
+		}
+	}
 	return res, nil
 }
 

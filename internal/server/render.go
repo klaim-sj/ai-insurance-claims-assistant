@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/auth"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/authz"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
@@ -126,6 +127,13 @@ var templateFuncs = template.FuncMap{
 		return "bg-slate-100 text-slate-700"
 	},
 	"findingCodeLabel": findingCodeLabel,
+	// aiNote: penjelasan AI untuk temuan (nil bila tidak ada).
+	"aiNote": func(p aianalysis.Panel, id int64) *aianalysis.FindingNote {
+		if n, ok := p.Notes[id]; ok {
+			return &n
+		}
+		return nil
+	},
 	"evidenceSourceLabel": func(e validation.Evidence) string {
 		switch e.Source {
 		case validation.SourceDocument:

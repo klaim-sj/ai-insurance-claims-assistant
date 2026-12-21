@@ -11,7 +11,7 @@
     "LOW_QUALITY_DOCUMENT v1",
     "NEEDS_MANUAL_VERIFICATION v1"
   ],
-  "generated_at": "2026-12-21T07:28:24Z",
+  "generated_at": "2026-12-21T08:02:49Z",
   "extractor_version": "rules-v3",
   "engine_versions": [
     "pdftotext 24.02.0",
@@ -216,7 +216,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 12,
+          "duration_ms": 14,
           "fields": [
             {
               "field": "claimant_name",
@@ -270,7 +270,7 @@
           "page_mean_confidence": [
             83.84
           ],
-          "duration_ms": 1245,
+          "duration_ms": 1143,
           "fields": [
             {
               "field": "claimant_name",
@@ -300,7 +300,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 12,
+          "duration_ms": 10,
           "fields": [
             {
               "field": "claimant_name",
@@ -330,7 +330,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 11,
+          "duration_ms": 10,
           "fields": [
             {
               "field": "claimant_name",
@@ -368,7 +368,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 11,
+          "duration_ms": 14,
           "fields": [
             {
               "field": "claimant_name",
@@ -422,7 +422,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 11,
+          "duration_ms": 13,
           "fields": [
             {
               "field": "claimant_name",
@@ -476,7 +476,7 @@
           "page_mean_confidence": [
             40.72
           ],
-          "duration_ms": 1475,
+          "duration_ms": 1445,
           "fields": [
             {
               "field": "claimant_name",
@@ -596,7 +596,7 @@
       "wrong_count": 0,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 2787
+      "total_ms": 2659
     },
     {
       "mode": "scan",
@@ -792,7 +792,7 @@
           "page_mean_confidence": [
             93.52
           ],
-          "duration_ms": 2419,
+          "duration_ms": 2389,
           "fields": [
             {
               "field": "claimant_name",
@@ -846,7 +846,7 @@
           "page_mean_confidence": [
             83.84
           ],
-          "duration_ms": 1201,
+          "duration_ms": 1132,
           "fields": [
             {
               "field": "claimant_name",
@@ -876,7 +876,7 @@
           "page_mean_confidence": [
             95.84
           ],
-          "duration_ms": 2316,
+          "duration_ms": 2184,
           "fields": [
             {
               "field": "claimant_name",
@@ -906,7 +906,7 @@
           "page_mean_confidence": [
             95.63
           ],
-          "duration_ms": 2355,
+          "duration_ms": 2164,
           "fields": [
             {
               "field": "claimant_name",
@@ -944,7 +944,7 @@
           "page_mean_confidence": [
             93.39
           ],
-          "duration_ms": 2521,
+          "duration_ms": 2387,
           "fields": [
             {
               "field": "claimant_name",
@@ -998,7 +998,7 @@
           "page_mean_confidence": [
             93.56
           ],
-          "duration_ms": 2403,
+          "duration_ms": 2472,
           "fields": [
             {
               "field": "claimant_name",
@@ -1052,7 +1052,7 @@
           "page_mean_confidence": [
             40.72
           ],
-          "duration_ms": 1393,
+          "duration_ms": 1368,
           "fields": [
             {
               "field": "claimant_name",
@@ -1080,7 +1080,7 @@
           "page_mean_confidence": [
             95.63
           ],
-          "duration_ms": 2292,
+          "duration_ms": 2080,
           "fields": [
             {
               "field": "claimant_name",
@@ -1172,7 +1172,7 @@
       "wrong_count": 0,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 16900
+      "total_ms": 16176
     }
   ]
 }

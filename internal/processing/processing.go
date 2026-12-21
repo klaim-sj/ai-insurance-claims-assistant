@@ -18,6 +18,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/documents"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
 )
@@ -73,6 +74,15 @@ func (q *Queue) EnqueueValidationTx(ctx context.Context, tx pgx.Tx, claimID int6
 // Ensure Queue memenuhi validation.Queue.
 var _ validation.Queue = (*Queue)(nil)
 
+// EnqueueAIAnalysis memasukkan job analisis AI (Tahap 6).
+func (q *Queue) EnqueueAIAnalysis(ctx context.Context, claimID int64, trigger string) error {
+	_, err := q.client.Insert(ctx, aianalysis.NewArgs(claimID, trigger), nil)
+	return err
+}
+
+// Ensure Queue memenuhi aianalysis.Queue.
+var _ aianalysis.Queue = (*Queue)(nil)
+
 // Client membungkus client River.
 type Client struct {
 	River *river.Client[pgx.Tx]
@@ -86,6 +96,8 @@ type ClientConfig struct {
 	// Validator: worker validasi klaim; wajib bila Worker diisi agar
 	// validasi otomatis berjalan setelah dokumen selesai diproses.
 	Validator *validation.Worker
+	// Analyzer: worker analisis AI (Tahap 6); nil bila fitur AI nonaktif.
+	Analyzer *aianalysis.Worker
 	// MaxWorkers: jumlah job paralel; default 2 (OCR berat CPU).
 	MaxWorkers int
 	Logger     *slog.Logger
@@ -107,6 +119,11 @@ func NewClient(pool *pgxpool.Pool, cfg ClientConfig) (*Client, error) {
 		}
 		if cfg.Validator != nil {
 			if err := river.AddWorkerSafely(workers, cfg.Validator); err != nil {
+				return nil, err
+			}
+		}
+		if cfg.Analyzer != nil {
+			if err := river.AddWorkerSafely(workers, cfg.Analyzer); err != nil {
 				return nil, err
 			}
 		}

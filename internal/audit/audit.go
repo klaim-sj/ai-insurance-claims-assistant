@@ -44,6 +44,13 @@ const (
 	ActionValidationRunCompleted = "validation_run_completed"
 	ActionFindingCreated         = "finding_created"
 	ActionFindingResolved        = "finding_resolved"
+
+	// Tahap 6: analisis AI. Hanya ID, model, versi prompt, jumlah temuan,
+	// token, latensi, dan kode error; tidak pernah prompt atau keluaran AI.
+	ActionAIAnalysisRequested = "ai_analysis_requested"
+	ActionAIAnalysisStarted   = "ai_analysis_started"
+	ActionAIAnalysisCompleted = "ai_analysis_completed"
+	ActionAIAnalysisFailed    = "ai_analysis_failed"
 )
 
 // Jenis entitas.
@@ -55,6 +62,8 @@ const (
 	EntityDocument = "claim_document"
 	// EntityFinding: entity_id adalah validation_findings.id.
 	EntityFinding = "validation_finding"
+	// EntityAIAnalysis: entity_id adalah ai_analyses.id.
+	EntityAIAnalysis = "ai_analysis"
 )
 
 // Entry adalah satu catatan audit.

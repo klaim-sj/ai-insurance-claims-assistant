@@ -59,8 +59,10 @@ const (
 	PermDocumentsProcess Permission = "documents.process"
 	// PermValidationRun: menjalankan ulang validasi aturan pada klaim.
 	PermValidationRun Permission = "validation.run"
-	PermReportsView   Permission = "reports.view"
-	PermUsersManage   Permission = "users.manage"
+	// PermAIRun: meminta (ulang) ringkasan AI atas temuan klaim.
+	PermAIRun       Permission = "ai.run"
+	PermReportsView Permission = "reports.view"
+	PermUsersManage Permission = "users.manage"
 )
 
 // ErrForbidden dikembalikan bila peran tidak memiliki izin.
@@ -72,14 +74,14 @@ var matrix = map[Role]map[Permission]bool{
 		PermDashboardView: true, PermClaimsView: true, PermClaimsCreate: true,
 		PermClaimsEdit: true, PermClaimsTransition: true,
 		PermDocumentsView: true, PermDocumentsUpload: true, PermDocumentsProcess: true,
-		PermValidationRun: true,
+		PermValidationRun: true, PermAIRun: true,
 	},
 	RoleSupervisor: {
 		PermDashboardView: true, PermClaimsView: true, PermClaimsCreate: true,
 		PermClaimsEdit: true, PermClaimsTransition: true, PermClaimsViewAll: true,
 		PermClaimsReassign: true, PermReportsView: true,
 		PermDocumentsView: true, PermDocumentsUpload: true, PermDocumentsProcess: true,
-		PermValidationRun: true,
+		PermValidationRun: true, PermAIRun: true,
 	},
 	RoleAdmin: {PermDashboardView: true, PermReportsView: true, PermUsersManage: true},
 }

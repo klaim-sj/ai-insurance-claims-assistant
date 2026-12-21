@@ -171,6 +171,7 @@ func main() {
 	flag.BoolVar(&ocrNoPre, "no-preprocess", false, "matikan pra-pemrosesan gambar")
 	flag.StringVar(&reportNote, "note", "", "catatan status set (ditampilkan di laporan)")
 	flag.BoolVar(&psmCompare, "psm-compare", false, "sertakan perbandingan PSM untuk formulir berbentuk gambar")
+	flag.BoolVar(&aiEval, "ai", false, "evaluasi ringkasan AI dengan model sungguhan (butuh ANTHROPIC_API_KEY)")
 	summary := flag.String("summarize", "", "daftar direktori laporan dipisah koma; tulis ringkasan ke -out (file .md)")
 	flag.Parse()
 	if *summary != "" {
@@ -190,7 +191,7 @@ func main() {
 // Flag eksperimen OCR (default = konfigurasi produksi).
 var (
 	ocrPSM, ocrBinarize, reportNote string
-	ocrNoPre, psmCompare            bool
+	ocrNoPre, psmCompare, aiEval    bool
 )
 
 func execConfig(timeout time.Duration, force bool) ocr.ExecConfig {
@@ -268,6 +269,11 @@ func run(samples, outDir, dataset string, holdout bool, timeout time.Duration) e
 		summarize(&mr)
 		if mr.Findings, err = evalFindings(exp, names, docs, rules); err != nil {
 			return err
+		}
+		if aiEval && m.name == "standar" {
+			if err := evalAI(ctx, exp, docs, rules, dataset, outDir); err != nil {
+				return err
+			}
 		}
 		rep.Modes = append(rep.Modes, mr)
 	}

@@ -108,3 +108,38 @@ func TestLoadOCRPSMAndLabelsFile(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadAIEnabled(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x"}
+	with := func(kv ...string) map[string]string {
+		m := map[string]string{}
+		for k, v := range base {
+			m[k] = v
+		}
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[kv[i]] = kv[i+1]
+		}
+		return m
+	}
+	cases := []struct {
+		env  map[string]string
+		want bool
+	}{
+		{with(), false},
+		{with("ANTHROPIC_API_KEY", "<API_KEY>"), true},
+		{with("ANTHROPIC_API_KEY", "<API_KEY>", "AI_ENABLED", "false"), false},
+		{with("AI_ENABLED", "true"), true},
+	}
+	for i, tc := range cases {
+		cfg, _, err := Load(env(tc.env))
+		if err != nil || cfg.AIEnabled != tc.want || cfg.AIModel != DefaultAIModel {
+			t.Errorf("kasus %d: enabled=%v model=%q err=%v", i, cfg.AIEnabled, cfg.AIModel, err)
+		}
+	}
+	if _, _, err := Load(env(with("AI_ENABLED", "kadang"))); err == nil {
+		t.Error("AI_ENABLED tidak valid harus ditolak")
+	}
+	if cfg, _, _ := Load(env(with("AI_MODEL", "claude-sonnet-5-5"))); cfg.AIModel != "claude-sonnet-5-5" {
+		t.Error("AI_MODEL harus dipakai")
+	}
+}

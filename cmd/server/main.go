@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/audit"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/auth"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
@@ -78,6 +79,13 @@ func run(logger *slog.Logger) error {
 	docSvc := documents.NewService(pool, storage, logger)
 	claimSvc := claims.NewService(pool, logger)
 	valSvc := validation.NewService(pool, claimSvc, logger)
+	var aiModel aianalysis.Model
+	if cfg.AIEnabled {
+		aiModel = aianalysis.NewAnthropicModel(cfg.AIModel, 0)
+		logger.Info("ringkasan AI aktif", "model", cfg.AIModel)
+	}
+	aiSvc := aianalysis.NewService(pool, aiModel, logger)
+	valSvc.AfterRun = aiSvc.AfterValidation
 
 	// Queue River: job ProcessClaimDocument dimasukkan saat unggah/proses
 	// ulang. Worker (OCR + ekstraksi) berjalan di proses ini bila diaktifkan.
@@ -100,11 +108,15 @@ func run(logger *slog.Logger) error {
 		clientCfg.Worker = processing.NewWorker(pool, storage, engine, logger)
 		// Validasi aturan (Tahap 5) otomatis setelah semua dokumen klaim selesai.
 		clientCfg.Validator = validation.NewWorker(valSvc)
+		if aiSvc.Enabled() {
+			clientCfg.Analyzer = aianalysis.NewWorker(aiSvc)
+		}
 	}
 	queue, err := processing.NewClient(pool, clientCfg)
 	if err != nil {
 		return err
 	}
+	aiSvc.SetQueue(queue.Queue)
 	if cfg.WorkerEnabled {
 		if err := queue.Start(ctx); err != nil {
 			return err
@@ -125,6 +137,7 @@ func run(logger *slog.Logger) error {
 		Claims:                 claimSvc,
 		Documents:              docSvc,
 		Validation:             valSvc,
+		AI:                     aiSvc,
 		Queue:                  queue.Queue,
 		Auth:                   authSvc,
 		Audit:                  auditLog,

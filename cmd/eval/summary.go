@@ -17,6 +17,7 @@ func summarizeReports(dirs []string, out string) error {
 	var b strings.Builder
 	b.WriteString("# Ringkasan evaluasi lintas set\n\n")
 	b.WriteString("> SELURUH DATA SINTETIS. Temuan adalah bahan peninjauan petugas, bukan keputusan klaim.\n\n")
+	b.WriteString("**Keterbatasan:** ketiga set di bawah sudah dipakai menyetel atau dianalisis rinci (holdout2 sudah dilihat sejak Tahap 5.5). Angka ini angka set pengembangan, **bukan** uji independen; uji independen menunggu holdout3.\n\n")
 	b.WriteString("Precision/recall dihitung per (skenario × finding_code). *Substantif* = tanpa `NEEDS_MANUAL_VERIFICATION`. Waktu = total OCR + ekstraksi seluruh file set pada mode tersebut.\n\n")
 	b.WriteString("| Set | Mode | Akurasi field | Precision | Recall | Precision substantif | Recall substantif | NMV / temuan | Waktu total (ms) | Rata-rata/dokumen (ms) |\n")
 	b.WriteString("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
