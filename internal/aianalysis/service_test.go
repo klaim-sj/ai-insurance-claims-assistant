@@ -56,6 +56,12 @@ func goodAnswer(in aianalysis.Input) (string, error) {
 			RecommendedAction: "Cocokkan dengan pratinjau dokumen.", EvidenceRefs: []int{0}, RequiresHumanReview: true,
 		})
 	}
+	for _, g := range in.ManualChecks {
+		out.DocumentChecks = append(out.DocumentChecks, aianalysis.OutputDocumentCheck{
+			DocumentID: g.DocumentID, Explanation: "Kelompok uji: beberapa butir dokumen ini perlu dicek manual.",
+			RecommendedAction: "Minta unggah ulang dokumen yang lebih jelas atau verifikasi manual dokumen ini.", RequiresHumanReview: true,
+		})
+	}
 	raw, err := json.Marshal(out)
 	return string(raw), err
 }
@@ -391,15 +397,23 @@ func TestAllFindingsResolvedHidesOldSummary(t *testing.T) {
 func TestLeakCheckPreciseAndPanelSurvives(t *testing.T) {
 	e := newEnv(t, goodAnswer)
 	ctx := context.Background()
-	e.addFinding(validation.CodeNeedsManualVerification, "fp-amount", []validation.Evidence{
+	e.addFinding(validation.CodeMissingField, "fp-amount", []validation.Evidence{
 		{Source: "document", DocumentID: 4, DocumentType: "kuitansi", Page: 1, Field: "amount", Value: "100", Note: "terbaca tetapi tidak pasti (confidence 100.0)"},
 	})
 	if p, err := e.svc.GetPanel(ctx, e.officer, e.claimID); err != nil || p.InputRejected {
 		t.Fatalf("nominal '100' di catatan 'confidence 100.0' bukan kebocoran: %+v %v", p, err)
 	}
-	// Nilai asli (nama) muncul di catatan: payload ditolak, model tidak
-	// dipanggil, panel tetap tampil dengan keterangan.
-	e.addFinding(validation.CodeNeedsManualVerification, "fp-leak", []validation.Evidence{
+	// Catatan butir verifikasi manual tidak dikirim ke model (hanya
+	// ringkasan per dokumen), jadi nilai di sana tidak bisa bocor.
+	e.addFinding(validation.CodeNeedsManualVerification, "fp-nmv", []validation.Evidence{
+		{Source: "document", DocumentID: 2, DocumentType: "identitas", Page: 1, Field: "claimant_name", Value: "Rani Kusuma Dewi", Note: "terbaca sebagai Rani Kusuma Dewi"},
+	})
+	if p, err := e.svc.GetPanel(ctx, e.officer, e.claimID); err != nil || p.InputRejected {
+		t.Fatalf("catatan NMV tidak dikirim, jadi bukan kebocoran: %+v %v", p, err)
+	}
+	// Nilai asli (nama) muncul di catatan temuan konkret: payload ditolak,
+	// model tidak dipanggil, panel tetap tampil dengan keterangan.
+	e.addFinding(validation.CodeNameMismatch, "fp-leak", []validation.Evidence{
 		{Source: "document", DocumentID: 2, DocumentType: "identitas", Page: 1, Field: "claimant_name", Value: "Rani Kusuma Dewi", Note: "terbaca sebagai Rani Kusuma Dewi"},
 	})
 	p, err := e.svc.GetPanel(ctx, e.officer, e.claimID)

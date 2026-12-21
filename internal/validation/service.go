@@ -480,12 +480,28 @@ func SuggestionFor(code string) Suggestion {
 
 // Panel adalah data panel "Temuan" pada detail klaim.
 type Panel struct {
-	Findings    []FindingView
+	// Findings: seluruh temuan (open dan tidak open), urutan database.
+	Findings []FindingView
+	// Open: temuan konkret open (ditampilkan satu per satu).
+	Open []FindingView
+	// NMVGroups: NEEDS_MANUAL_VERIFICATION open, dikelompokkan per dokumen.
+	NMVGroups []PanelNMVGroup
+	// Closed: temuan resolved/dismissed.
+	Closed      []FindingView
 	OpenCount   int
 	Suggestions []Suggestion
 	// SuggestNeedDocuments: ada temuan open yang menyarankan permintaan
 	// dokumen. Hanya saran; tidak ada perubahan status otomatis.
 	SuggestNeedDocuments bool
+	// ReviewItemsBefore/After: butir yang harus ditinjau petugas sebelum
+	// dan sesudah pengelompokan NMV.
+	ReviewItemsBefore, ReviewItemsAfter int
+}
+
+// PanelNMVGroup: kelompok NMV satu dokumen beserta butirnya.
+type PanelNMVGroup struct {
+	NMVGroup
+	Items []FindingView
 }
 
 // Findings mengembalikan temuan klaim untuk pengguna yang berhak.
@@ -499,6 +515,8 @@ func (s *Service) Findings(ctx context.Context, a claims.Actor, claimID int64) (
 	}
 	var p Panel
 	sugg := map[string]bool{}
+	var open []FindingView
+	var refs []ReviewRef
 	for _, r := range rows {
 		v := FindingView{
 			ID: r.ID, Code: r.FindingCode, Severity: Severity(r.Severity), Status: r.Status,
@@ -509,10 +527,14 @@ func (s *Service) Findings(ctx context.Context, a claims.Actor, claimID int64) (
 		}
 		p.Findings = append(p.Findings, v)
 		if r.Status != "open" {
+			p.Closed = append(p.Closed, v)
 			continue
 		}
 		p.OpenCount++
-		if !sugg[r.FindingCode] {
+		open = append(open, v)
+		refs = append(refs, ReviewRef{Code: r.FindingCode, Fingerprint: r.Fingerprint, Evidence: v.Evidence})
+		// Saran NMV disampaikan per kelompok dokumen, bukan saran umum.
+		if r.FindingCode != CodeNeedsManualVerification && !sugg[r.FindingCode] {
 			sugg[r.FindingCode] = true
 			sg := SuggestionFor(r.FindingCode)
 			if sg.Text != "" {
@@ -523,6 +545,29 @@ func (s *Service) Findings(ctx context.Context, a claims.Actor, claimID int64) (
 			}
 		}
 	}
+	concrete, groups := GroupForReview(refs)
+	for _, i := range concrete {
+		p.Open = append(p.Open, open[i])
+	}
+	reupload := false
+	for _, g := range groups {
+		pg := PanelNMVGroup{NMVGroup: g}
+		for _, i := range g.Index {
+			pg.Items = append(pg.Items, open[i])
+		}
+		p.NMVGroups = append(p.NMVGroups, pg)
+		reupload = reupload || g.SuggestReupload
+	}
+	if reupload {
+		p.Suggestions = append(p.Suggestions, Suggestion{
+			Text:          "Ada dokumen yang sebagian besar isinya tidak terbaca dengan yakin; pertimbangkan meminta unggah ulang dokumen yang lebih jelas (lihat kelompok verifikasi manual).",
+			NeedDocuments: true,
+		})
+		p.SuggestNeedDocuments = true
+	} else if len(groups) > 0 {
+		p.Suggestions = append(p.Suggestions, SuggestionFor(CodeNeedsManualVerification))
+	}
+	p.ReviewItemsBefore, p.ReviewItemsAfter = len(refs), len(concrete)+len(groups)
 	sort.SliceStable(p.Suggestions, func(i, j int) bool {
 		return p.Suggestions[i].NeedDocuments && !p.Suggestions[j].NeedDocuments
 	})

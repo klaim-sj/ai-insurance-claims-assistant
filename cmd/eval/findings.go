@@ -45,6 +45,10 @@ type scenarioResult struct {
 	EvidenceMissing []string `json:"evidence_incomplete,omitempty"`
 	// Details: ringkasan temuan (kode, severity, sumber evidence) tanpa nilai.
 	Details []string `json:"details"`
+	// ReviewBefore/After: butir yang harus ditinjau petugas sebelum dan
+	// sesudah NMV dikelompokkan per dokumen (Tahap 6.2).
+	ReviewBefore int `json:"review_items_before"`
+	ReviewAfter  int `json:"review_items_after"`
 }
 
 type findingsReport struct {
@@ -68,6 +72,9 @@ type findingsReport struct {
 	NMVInstances int `json:"nmv_instances"`
 	// FindingInstances: jumlah seluruh temuan (semua skenario).
 	FindingInstances int `json:"finding_instances"`
+	// ReviewBefore/After: total butir tinjauan petugas (semua skenario).
+	ReviewBefore int `json:"review_items_before"`
+	ReviewAfter  int `json:"review_items_after"`
 }
 
 func ratio(a, b int) *float64 {
@@ -86,10 +93,10 @@ func pctStr(v *float64) string {
 }
 
 func (r findingsReport) oneLine() string {
-	return fmt.Sprintf("precision %s, recall %s (TP %d, FP %d, FN %d) · substantif (tanpa NMV) precision %s, recall %s · NMV %d dari %d temuan · evidence lengkap %d/%d",
+	return fmt.Sprintf("precision %s, recall %s (TP %d, FP %d, FN %d) · substantif (tanpa NMV) precision %s, recall %s · NMV %d dari %d temuan · evidence lengkap %d/%d · butir tinjauan %d → %d",
 		pctStr(r.Precision), pctStr(r.Recall), r.TP, r.FP, r.FN,
 		pctStr(r.SubstantivePrecision), pctStr(r.SubstantiveRecall), r.NMVInstances, r.FindingInstances,
-		r.TPWithEvidence, r.TP)
+		r.TPWithEvidence, r.TP, r.ReviewBefore, r.ReviewAfter)
 }
 
 func evalFindings(exp expectedDoc, names []string, docs map[string]validation.Document, rules []validation.Rule) (findingsReport, error) {
@@ -139,6 +146,9 @@ func evalFindings(exp expectedDoc, names []string, docs map[string]validation.Do
 		}
 
 		res := scenarioResult{ID: sc.ID, Title: sc.Title, Instances: map[string]int{}}
+		res.ReviewBefore, res.ReviewAfter = validation.ReviewItems(reviewRefs(found))
+		rep.ReviewBefore += res.ReviewBefore
+		rep.ReviewAfter += res.ReviewAfter
 		predicted := map[string][]validation.Finding{}
 		for _, f := range found {
 			predicted[f.Code] = append(predicted[f.Code], f)
@@ -264,13 +274,15 @@ func findingsMarkdown(b *strings.Builder, fr findingsReport) {
 		pctStr(fr.Precision), pctStr(fr.Recall), fr.TP, fr.FP, fr.FN)
 	fmt.Fprintf(b, "- Substantif (tanpa `NEEDS_MANUAL_VERIFICATION`): precision **%s** · recall **%s** · TP %d · FP %d · FN %d\n",
 		pctStr(fr.SubstantivePrecision), pctStr(fr.SubstantiveRecall), fr.SubstantiveTP, fr.SubstantiveFP, fr.SubstantiveFN)
-	fmt.Fprintf(b, "- `NEEDS_MANUAL_VERIFICATION`: %d dari %d temuan · evidence lengkap %d/%d TP · temuan ditolak validator evidence %d\n\n",
+	fmt.Fprintf(b, "- `NEEDS_MANUAL_VERIFICATION`: %d dari %d temuan · evidence lengkap %d/%d TP · temuan ditolak validator evidence %d\n",
 		fr.NMVInstances, fr.FindingInstances, fr.TPWithEvidence, fr.TP, fr.InvalidFindings)
+	fmt.Fprintf(b, "- Butir yang harus ditinjau petugas (semua skenario): **%d** sebelum → **%d** sesudah NMV dikelompokkan per dokumen%s\n\n",
+		fr.ReviewBefore, fr.ReviewAfter, perClaim(fr))
 	b.WriteString("| finding_code | TP | FP | FN | Precision | Recall |\n|---|---:|---:|---:|---:|---:|\n")
 	for _, s := range fr.PerCode {
 		fmt.Fprintf(b, "| %s | %d | %d | %d | %s | %s |\n", s.Code, s.TP, s.FP, s.FN, pctStr(s.Precision), pctStr(s.Recall))
 	}
-	b.WriteString("\n| Skenario | Diharapkan | Muncul (jumlah) | NMV | FP | FN |\n|---|---|---|---:|---|---|\n")
+	b.WriteString("\n| Skenario | Diharapkan | Muncul (jumlah) | NMV | Butir tinjauan (sebelum → sesudah) | FP | FN |\n|---|---|---|---:|---:|---|---|\n")
 	for _, s := range fr.Scenarios {
 		var got []string
 		for _, c := range s.Predicted {
@@ -282,8 +294,8 @@ func findingsMarkdown(b *strings.Builder, fr findingsReport) {
 			}
 			return strings.Join(xs, ", ")
 		}
-		fmt.Fprintf(b, "| %s · %s | %s | %s | %d | %s | %s |\n", s.ID, s.Title, dash(s.Expected), dash(got),
-			s.Instances[validation.CodeNeedsManualVerification], dash(s.FP), dash(s.FN))
+		fmt.Fprintf(b, "| %s · %s | %s | %s | %d | %d → %d | %s | %s |\n", s.ID, s.Title, dash(s.Expected), dash(got),
+			s.Instances[validation.CodeNeedsManualVerification], s.ReviewBefore, s.ReviewAfter, dash(s.FP), dash(s.FN))
 	}
 	b.WriteString("\n<details><summary>Rincian temuan per skenario (kode, severity, sumber evidence; tanpa nilai)</summary>\n\n")
 	for _, s := range fr.Scenarios {
@@ -301,4 +313,27 @@ func findingsMarkdown(b *strings.Builder, fr findingsReport) {
 		}
 	}
 	b.WriteString("\n</details>\n\n")
+}
+
+// reviewRefs mengubah temuan hasil Evaluate menjadi masukan pengelompokan.
+func reviewRefs(found []validation.Finding) []validation.ReviewRef {
+	refs := make([]validation.ReviewRef, len(found))
+	for i, f := range found {
+		refs[i] = validation.ReviewRef{Code: f.Code, Fingerprint: f.Fingerprint, Evidence: f.Evidence}
+	}
+	return refs
+}
+
+// perClaim: rata-rata dan maksimum butir tinjauan per klaim (skenario).
+func perClaim(fr findingsReport) string {
+	n := len(fr.Scenarios)
+	if n == 0 {
+		return ""
+	}
+	maxB, maxA := 0, 0
+	for _, s := range fr.Scenarios {
+		maxB, maxA = max(maxB, s.ReviewBefore), max(maxA, s.ReviewAfter)
+	}
+	return fmt.Sprintf(" (per klaim: rata-rata %.1f → %.1f, maksimum %d → %d)",
+		float64(fr.ReviewBefore)/float64(n), float64(fr.ReviewAfter)/float64(n), maxB, maxA)
 }

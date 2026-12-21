@@ -30,15 +30,16 @@ import (
 
 // PromptVersion dicatat di ai_analyses.prompt_version; naikkan setiap kali
 // prompt, schema, atau bentuk input berubah.
-const PromptVersion = "ai-v1"
+const PromptVersion = "ai-v2"
 
 // FindingSource adalah satu temuan open dari rule engine (input builder).
 type FindingSource struct {
-	ID       int64
-	Code     string
-	Severity string
-	Message  string
-	Evidence []validation.Evidence
+	ID          int64
+	Code        string
+	Severity    string
+	Message     string
+	Fingerprint string
+	Evidence    []validation.Evidence
 }
 
 // ClaimSource adalah data klaim yang relevan.
@@ -49,9 +50,26 @@ type ClaimSource struct {
 }
 
 // Input adalah payload yang dikirim ke model (sudah dipseudonimkan).
+// Temuan konkret dikirim lengkap; NEEDS_MANUAL_VERIFICATION dikirim sebagai
+// ringkasan per dokumen (manual_checks), tanpa nilai dan tanpa daftar
+// panjang butir.
 type Input struct {
-	Claim    InputClaim     `json:"claim"`
-	Findings []InputFinding `json:"findings"`
+	Claim        InputClaim         `json:"claim"`
+	Findings     []InputFinding     `json:"findings"`
+	ManualChecks []InputManualCheck `json:"manual_checks"`
+}
+
+// InputManualCheck meringkas butir verifikasi manual satu dokumen.
+type InputManualCheck struct {
+	DocumentID      int64          `json:"document_id"`
+	DocumentType    string         `json:"document_type"`
+	ItemCount       int            `json:"item_count"`
+	Fields          []string       `json:"fields"`
+	Pages           []int          `json:"pages"`
+	ReasonCounts    map[string]int `json:"reason_counts"`
+	OtherFindings   int            `json:"other_findings_on_document"`
+	LowQuality      bool           `json:"low_quality_document"`
+	SuggestReupload bool           `json:"suggest_reupload_or_manual_document_check"`
 }
 
 // InputClaim: data klaim; nilai pribadi berupa token.
@@ -91,8 +109,12 @@ type Built struct {
 	Input    Input
 	JSON     []byte // payload yang dikirim (deterministik)
 	Tokens   TokenMap
-	Hash     string        // sha256(prompt version + model + payload)
-	Findings map[int64]int // finding_id → jumlah evidence
+	Hash     string         // sha256(prompt version + model + payload)
+	Findings map[int64]int  // finding_id konkret → jumlah evidence
+	Groups   map[int64]bool // document_id kelompok verifikasi manual
+	// ReviewItemsBefore/After: butir tinjauan petugas sebelum dan sesudah
+	// pengelompokan NMV.
+	ReviewItemsBefore, ReviewItemsAfter int
 }
 
 // tokenizer memberi token yang sama untuk nilai yang sama (per kategori).
@@ -160,12 +182,18 @@ func BuildInput(model string, claim ClaimSource, findings []FindingSource) (Buil
 	}}
 	fs := append([]FindingSource(nil), findings...)
 	sort.Slice(fs, func(i, j int) bool { return fs[i].ID < fs[j].ID })
+	refs := make([]validation.ReviewRef, len(fs))
+	for i, f := range fs {
+		refs[i] = validation.ReviewRef{Code: f.Code, Fingerprint: f.Fingerprint, Evidence: f.Evidence}
+	}
+	concrete, groups := validation.GroupForReview(refs)
 	counts := map[int64]int{}
-	for _, f := range fs {
+	for _, i := range concrete {
+		f := fs[i]
 		inf := InputFinding{FindingID: f.ID, Code: f.Code, Severity: f.Severity, RuleMessage: f.Message}
-		for i, e := range f.Evidence {
+		for j, e := range f.Evidence {
 			ie := InputEvidence{
-				Index: i, Source: e.Source, DocumentID: e.DocumentID, DocumentType: e.DocumentType,
+				Index: j, Source: e.Source, DocumentID: e.DocumentID, DocumentType: e.DocumentType,
 				Page: e.Page, Field: e.Field, Note: e.Note,
 			}
 			if e.Value != "" {
@@ -177,6 +205,26 @@ func BuildInput(model string, claim ClaimSource, findings []FindingSource) (Buil
 		}
 		counts[f.ID] = len(inf.Evidence)
 		in.Findings = append(in.Findings, inf)
+	}
+	groupIDs := map[int64]bool{}
+	for _, g := range groups {
+		mc := InputManualCheck{
+			DocumentID: g.DocumentID, DocumentType: g.DocumentType, ItemCount: g.Count(),
+			Fields: append([]string{}, g.Fields...), Pages: append([]int{}, g.Pages...),
+			ReasonCounts: map[string]int{}, OtherFindings: g.OtherCount,
+			LowQuality: g.LowQuality, SuggestReupload: g.SuggestReupload,
+		}
+		for _, i := range g.Index {
+			mc.ReasonCounts[manualReason(refs[i])]++
+		}
+		groupIDs[g.DocumentID] = true
+		in.ManualChecks = append(in.ManualChecks, mc)
+	}
+	if in.Findings == nil {
+		in.Findings = []InputFinding{}
+	}
+	if in.ManualChecks == nil {
+		in.ManualChecks = []InputManualCheck{}
 	}
 	raw, err := json.Marshal(in)
 	if err != nil {
@@ -191,7 +239,8 @@ func BuildInput(model string, claim ClaimSource, findings []FindingSource) (Buil
 		return Built{}, fmt.Errorf("%w: nilai asli untuk %s muncul di teks payload", ErrInputRejected, tok)
 	}
 	sum := sha256.Sum256([]byte(PromptVersion + "\x00" + model + "\x00" + string(raw)))
-	return Built{Input: in, JSON: raw, Tokens: t.tokens, Hash: hex.EncodeToString(sum[:]), Findings: counts}, nil
+	return Built{Input: in, JSON: raw, Tokens: t.tokens, Hash: hex.EncodeToString(sum[:]), Findings: counts,
+		Groups: groupIDs, ReviewItemsBefore: len(fs), ReviewItemsAfter: len(concrete) + len(groups)}, nil
 }
 
 // ErrInputRejected: payload tidak lolos pemeriksaan kebocoran (pertahanan
@@ -242,4 +291,21 @@ func distinctive(v string) bool {
 		}
 	}
 	return (letters > 0 && len([]rune(v)) >= 4) || digits >= 6
+}
+
+// manualReason menggolongkan satu butir verifikasi manual (tanpa nilai).
+func manualReason(r validation.ReviewRef) string {
+	if r.IsComparison() {
+		return "comparison_low_confidence"
+	}
+	for _, e := range r.Evidence {
+		n := strings.ToLower(e.Note)
+		switch {
+		case strings.Contains(n, "label tidak ditemukan"):
+			return "label_not_found"
+		case strings.Contains(n, "kualitas"):
+			return "low_quality_page"
+		}
+	}
+	return "uncertain_value"
 }

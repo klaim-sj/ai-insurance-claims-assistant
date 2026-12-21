@@ -3,7 +3,7 @@
 > Dataset: `sample-data/` (SELURUHNYA SINTETIS). Hasil ekstraksi dan temuan adalah bahan
 > verifikasi petugas ("perlu ditinjau"), bukan keputusan klaim. NIK hanya ditampilkan tersamar.
 
-- Dibuat: 2026-12-21T08:02:49Z
+- Dibuat: 2026-12-21T09:38:30Z
 - Extractor: `rules-v3`; engine: pdftotext 24.02.0, tesseract 5.3.4
 - Aturan validasi: MISSING_DOCUMENT v1, MISSING_FIELD v3, NAME_MISMATCH v2, POLICY_MISMATCH v2, DATE_INCONSISTENCY v1, LOW_QUALITY_DOCUMENT v1, NEEDS_MANUAL_VERIFICATION v1
 - Ambang confidence: tinggi ≥ 85, perlu verifikasi ≥ 60, di bawahnya rendah (uncertain)
@@ -20,6 +20,7 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 - Semua kode: precision **100.0%** · recall **100.0%** · TP 6 · FP 0 · FN 0
 - Substantif (tanpa `NEEDS_MANUAL_VERIFICATION`): precision **100.0%** · recall **100.0%** · TP 5 · FP 0 · FN 0
 - `NEEDS_MANUAL_VERIFICATION`: 2 dari 7 temuan · evidence lengkap 6/6 TP · temuan ditolak validator evidence 0
+- Butir yang harus ditinjau petugas (semua skenario): **7** sebelum → **6** sesudah NMV dikelompokkan per dokumen (per klaim: rata-rata 1.2 → 1.0, maksimum 3 → 2)
 
 | finding_code | TP | FP | FN | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
@@ -31,14 +32,14 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 | LOW_QUALITY_DOCUMENT | 1 | 0 | 0 | 100.0% | 100.0% |
 | NEEDS_MANUAL_VERIFICATION | 1 | 0 | 0 | 100.0% | 100.0% |
 
-| Skenario | Diharapkan | Muncul (jumlah) | NMV | FP | FN |
-|---|---|---|---:|---|---|
-| a · Set lengkap dan konsisten | — | — | 0 | — | — |
-| b · Nama di formulir berbeda dengan identitas | NAME_MISMATCH | NAME_MISMATCH (1) | 0 | — | — |
-| c · Nomor polis di formulir berbeda dengan data klaim | POLICY_MISMATCH | POLICY_MISMATCH (1) | 0 | — | — |
-| d · Gambar identitas sengaja buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (2) | 2 | — | — |
-| e · Tanggal kuitansi sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1) | 0 | — | — |
-| f · Kuitansi belum diunggah | MISSING_DOCUMENT | MISSING_DOCUMENT (1) | 0 | — | — |
+| Skenario | Diharapkan | Muncul (jumlah) | NMV | Butir tinjauan (sebelum → sesudah) | FP | FN |
+|---|---|---|---:|---:|---|---|
+| a · Set lengkap dan konsisten | — | — | 0 | 0 → 0 | — | — |
+| b · Nama di formulir berbeda dengan identitas | NAME_MISMATCH | NAME_MISMATCH (1) | 0 | 1 → 1 | — | — |
+| c · Nomor polis di formulir berbeda dengan data klaim | POLICY_MISMATCH | POLICY_MISMATCH (1) | 0 | 1 → 1 | — | — |
+| d · Gambar identitas sengaja buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (2) | 2 | 3 → 2 | — | — |
+| e · Tanggal kuitansi sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1) | 0 | 1 → 1 | — | — |
+| f · Kuitansi belum diunggah | MISSING_DOCUMENT | MISSING_DOCUMENT (1) | 0 | 1 → 1 | — | — |
 
 <details><summary>Rincian temuan per skenario (kode, severity, sumber evidence; tanpa nilai)</summary>
 
@@ -60,7 +61,7 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah baca 0 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 2659 ms (rata-rata 332 ms/dokumen)
+Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah baca 0 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 3558 ms (rata-rata 444 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -73,14 +74,14 @@ Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `01_formulir_klaim.pdf` | pdftotext | 100.0 | 14 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `02_identitas.png` | tesseract | 83.8 | 1143 | claimant_name=benar; nik=benar |
-| `03_surat_keterangan_medis.pdf` | pdftotext | 100.0 | 10 | claimant_name=benar; event_date=benar |
-| `04_kuitansi.pdf` | pdftotext | 100.0 | 10 | claimant_name=benar; document_date=benar; amount=benar |
-| `b_formulir_klaim_nama_beda.pdf` | pdftotext | 100.0 | 14 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `c_formulir_klaim_polis_beda.pdf` | pdftotext | 100.0 | 13 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `d_identitas_buram.png` | tesseract | 40.7 | 1445 | claimant_name=tidak_menebak; nik=tidak_menebak |
-| `e_kuitansi_tanggal_sebelum_kejadian.pdf` | pdftotext | 100.0 | 10 | claimant_name=benar; document_date=benar; amount=benar |
+| `01_formulir_klaim.pdf` | pdftotext | 100.0 | 11 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `02_identitas.png` | tesseract | 83.8 | 1649 | claimant_name=benar; nik=benar |
+| `03_surat_keterangan_medis.pdf` | pdftotext | 100.0 | 14 | claimant_name=benar; event_date=benar |
+| `04_kuitansi.pdf` | pdftotext | 100.0 | 14 | claimant_name=benar; document_date=benar; amount=benar |
+| `b_formulir_klaim_nama_beda.pdf` | pdftotext | 100.0 | 13 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `c_formulir_klaim_polis_beda.pdf` | pdftotext | 100.0 | 15 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `d_identitas_buram.png` | tesseract | 40.7 | 1822 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `e_kuitansi_tanggal_sebelum_kejadian.pdf` | pdftotext | 100.0 | 20 | claimant_name=benar; document_date=benar; amount=benar |
 
 ## Mode scan
 
@@ -89,6 +90,7 @@ Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah
 - Semua kode: precision **100.0%** · recall **100.0%** · TP 6 · FP 0 · FN 0
 - Substantif (tanpa `NEEDS_MANUAL_VERIFICATION`): precision **100.0%** · recall **100.0%** · TP 5 · FP 0 · FN 0
 - `NEEDS_MANUAL_VERIFICATION`: 2 dari 7 temuan · evidence lengkap 6/6 TP · temuan ditolak validator evidence 0
+- Butir yang harus ditinjau petugas (semua skenario): **7** sebelum → **6** sesudah NMV dikelompokkan per dokumen (per klaim: rata-rata 1.2 → 1.0, maksimum 3 → 2)
 
 | finding_code | TP | FP | FN | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
@@ -100,14 +102,14 @@ Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah
 | LOW_QUALITY_DOCUMENT | 1 | 0 | 0 | 100.0% | 100.0% |
 | NEEDS_MANUAL_VERIFICATION | 1 | 0 | 0 | 100.0% | 100.0% |
 
-| Skenario | Diharapkan | Muncul (jumlah) | NMV | FP | FN |
-|---|---|---|---:|---|---|
-| a · Set lengkap dan konsisten | — | — | 0 | — | — |
-| b · Nama di formulir berbeda dengan identitas | NAME_MISMATCH | NAME_MISMATCH (1) | 0 | — | — |
-| c · Nomor polis di formulir berbeda dengan data klaim | POLICY_MISMATCH | POLICY_MISMATCH (1) | 0 | — | — |
-| d · Gambar identitas sengaja buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (2) | 2 | — | — |
-| e · Tanggal kuitansi sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1) | 0 | — | — |
-| f · Kuitansi belum diunggah | MISSING_DOCUMENT | MISSING_DOCUMENT (1) | 0 | — | — |
+| Skenario | Diharapkan | Muncul (jumlah) | NMV | Butir tinjauan (sebelum → sesudah) | FP | FN |
+|---|---|---|---:|---:|---|---|
+| a · Set lengkap dan konsisten | — | — | 0 | 0 → 0 | — | — |
+| b · Nama di formulir berbeda dengan identitas | NAME_MISMATCH | NAME_MISMATCH (1) | 0 | 1 → 1 | — | — |
+| c · Nomor polis di formulir berbeda dengan data klaim | POLICY_MISMATCH | POLICY_MISMATCH (1) | 0 | 1 → 1 | — | — |
+| d · Gambar identitas sengaja buram | LOW_QUALITY_DOCUMENT, NEEDS_MANUAL_VERIFICATION | LOW_QUALITY_DOCUMENT (1), NEEDS_MANUAL_VERIFICATION (2) | 2 | 3 → 2 | — | — |
+| e · Tanggal kuitansi sebelum tanggal kejadian | DATE_INCONSISTENCY | DATE_INCONSISTENCY (1) | 0 | 1 → 1 | — | — |
+| f · Kuitansi belum diunggah | MISSING_DOCUMENT | MISSING_DOCUMENT (1) | 0 | 1 → 1 | — | — |
 
 <details><summary>Rincian temuan per skenario (kode, severity, sumber evidence; tanpa nilai)</summary>
 
@@ -129,7 +131,7 @@ Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah baca 0 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 16176 ms (rata-rata 2022 ms/dokumen)
+Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah baca 0 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 24011 ms (rata-rata 3001 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -142,14 +144,14 @@ Akurasi keseluruhan **100.0%** (25 field) · uncertain 0 · not_found 0 · salah
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `01_formulir_klaim.pdf` | tesseract | 93.5 | 2389 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `02_identitas.png` | tesseract | 83.8 | 1132 | claimant_name=benar; nik=benar |
-| `03_surat_keterangan_medis.pdf` | tesseract | 95.8 | 2184 | claimant_name=benar; event_date=benar |
-| `04_kuitansi.pdf` | tesseract | 95.6 | 2164 | claimant_name=benar; document_date=benar; amount=benar |
-| `b_formulir_klaim_nama_beda.pdf` | tesseract | 93.4 | 2387 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `c_formulir_klaim_polis_beda.pdf` | tesseract | 93.6 | 2472 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `d_identitas_buram.png` | tesseract | 40.7 | 1368 | claimant_name=tidak_menebak; nik=tidak_menebak |
-| `e_kuitansi_tanggal_sebelum_kejadian.pdf` | tesseract | 95.6 | 2080 | claimant_name=benar; document_date=benar; amount=benar |
+| `01_formulir_klaim.pdf` | tesseract | 93.5 | 3949 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `02_identitas.png` | tesseract | 83.8 | 1669 | claimant_name=benar; nik=benar |
+| `03_surat_keterangan_medis.pdf` | tesseract | 95.8 | 3128 | claimant_name=benar; event_date=benar |
+| `04_kuitansi.pdf` | tesseract | 95.6 | 2978 | claimant_name=benar; document_date=benar; amount=benar |
+| `b_formulir_klaim_nama_beda.pdf` | tesseract | 93.4 | 3239 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `c_formulir_klaim_polis_beda.pdf` | tesseract | 93.6 | 3564 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `d_identitas_buram.png` | tesseract | 40.7 | 2237 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `e_kuitansi_tanggal_sebelum_kejadian.pdf` | tesseract | 95.6 | 3247 | claimant_name=benar; document_date=benar; amount=benar |
 
 ## Catatan
 
