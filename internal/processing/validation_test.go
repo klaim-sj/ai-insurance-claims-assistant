@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/aianalysis"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/documents"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/ocr"
@@ -144,5 +145,33 @@ func TestWorkerStoresStatusReason(t *testing.T) {
 	}
 	if f["policy_number"].ExtractorVersion != "rules-v3" {
 		t.Fatalf("extractor_version %s", f["policy_number"].ExtractorVersion)
+	}
+}
+
+// Tahap 6.1: pemicu AI otomatis setelah validasi digabung per klaim per
+// jendela (debounce) dan dijadwalkan di akhir jendela; permintaan petugas
+// tetap menjadi job sendiri yang segera berjalan.
+func TestAIAnalysisDebounced(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	for range 3 {
+		if err := e.queue.Queue.EnqueueAIAnalysis(ctx, e.claim.ID, aianalysis.TriggerValidation); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.queue.Queue.EnqueueAIAnalysis(ctx, e.claim.ID, aianalysis.TriggerManual); err != nil {
+		t.Fatal(err)
+	}
+	var auto, manual int
+	var futureAuto bool
+	if err := e.pool.QueryRow(ctx, `SELECT
+		count(*) FILTER (WHERE args->>'trigger' = 'validation_completed'),
+		count(*) FILTER (WHERE args->>'trigger' = 'manual'),
+		coalesce(bool_and(scheduled_at > now()) FILTER (WHERE args->>'trigger' = 'validation_completed'), false)
+		FROM river_job WHERE kind = 'analyze_claim' AND (args->>'claim_id')::bigint = $1`, e.claim.ID).Scan(&auto, &manual, &futureAuto); err != nil {
+		t.Fatal(err)
+	}
+	if auto != 1 || manual != 1 || !futureAuto {
+		t.Fatalf("harap 1 job otomatis terjadwal + 1 job manual, dapat otomatis=%d manual=%d terjadwal=%v", auto, manual, futureAuto)
 	}
 }

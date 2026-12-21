@@ -158,8 +158,11 @@
       {{with $.Data.AI}}
       {{if not .Enabled}}
       <p class="mt-4 text-sm text-slate-600">Ringkasan AI tidak aktif di server ini.</p>
+      {{else if .InputRejected}}
+      <p role="alert" class="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">Ringkasan AI tidak dapat disiapkan untuk temuan ini karena pemeriksaan pelindungan data tidak lolos; temuan aturan di atas tetap berlaku.</p>
+      {{else if and .Stale (eq .Status "completed")}}
+      <p role="status" class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{{if .HasFindings}}Temuan berubah sejak ringkasan terakhir dibuat; ringkasan lama tidak ditampilkan. Buat ulang ringkasan untuk temuan saat ini.{{else}}Tidak ada temuan terbuka; ringkasan sebelumnya tidak berlaku lagi.{{end}}</p>
       {{else if eq .Status "completed"}}
-      {{if .Stale}}<p role="status" class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Temuan berubah sejak ringkasan ini dibuat; buat ulang ringkasan untuk versi terbaru.</p>{{end}}
       <p class="mt-4 text-sm text-slate-800">{{.Summary}}</p>
       <p class="mt-2 text-xs text-slate-500">Model {{if .ServedModel}}{{.ServedModel}}{{else}}{{.Model}}{{end}} · prompt {{.Prompt}} · {{datetime .UpdatedAt}}. Penjelasan per temuan ada di panel Temuan.</p>
       {{else if eq .Status "running"}}

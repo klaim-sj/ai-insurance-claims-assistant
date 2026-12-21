@@ -131,7 +131,7 @@ func (e *env) nameMismatch() int64 {
 }
 
 func (e *env) run(attempt int) (aianalysis.RunResult, error) {
-	return e.svc.Run(context.Background(), e.claimID, aianalysis.TriggerManual, attempt, aianalysis.MaxAttempts)
+	return e.svc.Run(context.Background(), e.claimID, aianalysis.TriggerManual, attempt, aianalysis.MaxAttempts, "job:test")
 }
 
 func (e *env) latest() db.AiAnalysis {
@@ -172,7 +172,7 @@ func TestRunCompletesIdempotentAndKeepsStatus(t *testing.T) {
 	}
 	// Input sama: tidak memanggil model lagi.
 	r, err = e.run(1)
-	if err != nil || r.Skipped != "already_completed" || e.model.calls != 1 {
+	if err != nil || r.Skipped != "completed_or_in_progress" || e.model.calls != 1 {
 		t.Fatalf("analisis ulang input sama: %+v calls=%d err=%v", r, e.model.calls, err)
 	}
 	// AI tidak mengubah status klaim.
@@ -189,8 +189,8 @@ func TestRunCompletesIdempotentAndKeepsStatus(t *testing.T) {
 	}
 	// Temuan berubah → ringkasan ditandai usang.
 	e.addFinding(validation.CodePolicyMismatch, "fp-2", []validation.Evidence{{Source: "claim_record", Field: "policy_number", Value: "POL-DEMO-0101"}})
-	if p, _ = e.svc.GetPanel(context.Background(), e.officer, e.claimID); !p.Stale {
-		t.Fatal("ringkasan harus ditandai usang setelah temuan berubah")
+	if p, _ = e.svc.GetPanel(context.Background(), e.officer, e.claimID); !p.Stale || p.Summary != "" || len(p.Notes) != 0 {
+		t.Fatalf("ringkasan usang tidak boleh ditampilkan sebagai hasil terkini: %+v", p)
 	}
 }
 
@@ -264,7 +264,7 @@ func TestDisabledAndNoFindings(t *testing.T) {
 		t.Fatalf("RequestRun tanpa temuan: %v", err)
 	}
 	disabled := aianalysis.NewService(e.pool, nil, nil)
-	if r, _ := disabled.Run(context.Background(), e.claimID, "manual", 1, 3); r.Skipped != "disabled" {
+	if r, _ := disabled.Run(context.Background(), e.claimID, "manual", 1, 3, "job:x"); r.Skipped != "disabled" {
 		t.Fatal("AI nonaktif harus dilewati")
 	}
 	e.nameMismatch()
@@ -321,5 +321,97 @@ func TestCrossOfficerDeniedAndAuditHasNoPII(t *testing.T) {
 		if !seen[a] {
 			t.Errorf("audit %s tidak tercatat", a)
 		}
+	}
+}
+
+// --- Tahap 6.1 ---
+
+// Dua job untuk input yang sama: job kedua tidak memanggil model selama
+// job pertama masih memegang lease; lease kedaluwarsa → ditandai terhenti
+// lalu diambil alih.
+func TestLeasePreventsDuplicateCalls(t *testing.T) {
+	e := newEnv(t, goodAnswer)
+	e.nameMismatch()
+	ctx := context.Background()
+	if _, err := e.run(1); err != nil {
+		t.Fatal(err)
+	}
+	row := e.latest()
+	// Jadikan baris seolah sedang dijalankan job A (lease aktif).
+	if _, err := e.pool.Exec(ctx, `UPDATE ai_analyses SET status='running', summary=NULL, output_json=NULL, completed_at=NULL,
+		lease_token='job:A', lease_expires_at=now() + interval '5 minutes' WHERE id=$1`, row.ID); err != nil {
+		t.Fatal(err)
+	}
+	before := e.model.calls
+	r, err := e.svc.Run(ctx, e.claimID, aianalysis.TriggerValidation, 1, aianalysis.MaxAttempts, "job:B")
+	if err != nil || r.Skipped != "completed_or_in_progress" || e.model.calls != before {
+		t.Fatalf("job B tidak boleh memanggil model saat lease job A aktif: %+v calls+%d err=%v", r, e.model.calls-before, err)
+	}
+	// Percobaan ulang job A sendiri boleh melanjutkan.
+	if r, err = e.svc.Run(ctx, e.claimID, aianalysis.TriggerValidation, 2, aianalysis.MaxAttempts, "job:A"); err != nil || !r.Completed {
+		t.Fatalf("percobaan ulang job yang sama: %+v %v", r, err)
+	}
+	// Lease kedaluwarsa (worker mati): panel menyatakan terhenti, proses
+	// berikutnya menandai AI_INTERRUPTED lalu mengambil alih.
+	if _, err := e.pool.Exec(ctx, `UPDATE ai_analyses SET status='running', summary=NULL, output_json=NULL, completed_at=NULL,
+		lease_token='job:A', lease_expires_at=now() - interval '1 minute' WHERE id=$1`, row.ID); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := e.svc.GetPanel(ctx, e.officer, e.claimID); p.Status != "failed" || p.ErrorCode != aianalysis.CodeInterrupted || p.ErrorLabel() == "" {
+		t.Fatalf("panel lease kedaluwarsa: %+v", p)
+	}
+	before = e.model.calls
+	if r, err = e.svc.Run(ctx, e.claimID, aianalysis.TriggerManual, 1, aianalysis.MaxAttempts, "job:C"); err != nil || !r.Completed || e.model.calls != before+1 {
+		t.Fatalf("lease kedaluwarsa harus diambil alih: %+v %v", r, err)
+	}
+	var n int
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action='ai_analysis_failed' AND after_json->>'error_code'='AI_INTERRUPTED'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("audit AI_INTERRUPTED: %d %v", n, err)
+	}
+}
+
+func TestAllFindingsResolvedHidesOldSummary(t *testing.T) {
+	e := newEnv(t, goodAnswer)
+	e.nameMismatch()
+	if _, err := e.run(1); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := e.pool.Exec(ctx, `UPDATE validation_findings SET status='resolved', resolved_at=now() WHERE claim_id=$1`, e.claimID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := e.svc.GetPanel(ctx, e.officer, e.claimID)
+	if err != nil || !p.Stale || p.HasFindings || p.Summary != "" || len(p.Notes) != 0 {
+		t.Fatalf("ringkasan lama tidak boleh tampil setelah semua temuan selesai: %+v %v", p, err)
+	}
+}
+
+// Pemeriksa kebocoran: tidak salah tangkap nilai pendek/umum, tetapi tetap
+// menolak nilai asli di teks bebas; kegagalan tidak menjatuhkan panel.
+func TestLeakCheckPreciseAndPanelSurvives(t *testing.T) {
+	e := newEnv(t, goodAnswer)
+	ctx := context.Background()
+	e.addFinding(validation.CodeNeedsManualVerification, "fp-amount", []validation.Evidence{
+		{Source: "document", DocumentID: 4, DocumentType: "kuitansi", Page: 1, Field: "amount", Value: "100", Note: "terbaca tetapi tidak pasti (confidence 100.0)"},
+	})
+	if p, err := e.svc.GetPanel(ctx, e.officer, e.claimID); err != nil || p.InputRejected {
+		t.Fatalf("nominal '100' di catatan 'confidence 100.0' bukan kebocoran: %+v %v", p, err)
+	}
+	// Nilai asli (nama) muncul di catatan: payload ditolak, model tidak
+	// dipanggil, panel tetap tampil dengan keterangan.
+	e.addFinding(validation.CodeNeedsManualVerification, "fp-leak", []validation.Evidence{
+		{Source: "document", DocumentID: 2, DocumentType: "identitas", Page: 1, Field: "claimant_name", Value: "Rani Kusuma Dewi", Note: "terbaca sebagai Rani Kusuma Dewi"},
+	})
+	p, err := e.svc.GetPanel(ctx, e.officer, e.claimID)
+	if err != nil || !p.InputRejected || p.CanRun {
+		t.Fatalf("panel harus tetap tampil dengan keterangan: %+v %v", p, err)
+	}
+	r, err := e.run(1)
+	if err != nil || r.Skipped != "input_rejected" || e.model.calls != 0 {
+		t.Fatalf("payload bocor tidak boleh dikirim: %+v calls=%d err=%v", r, e.model.calls, err)
+	}
+	var n int
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action='ai_analysis_failed' AND after_json->>'error_code'='AI_INPUT_REJECTED'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("audit AI_INPUT_REJECTED: %d %v", n, err)
 	}
 }

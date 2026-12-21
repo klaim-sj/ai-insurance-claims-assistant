@@ -97,10 +97,16 @@ func (s *Service) build(ctx context.Context, c db.Claim) (Built, int, error) {
 	return b, len(fs), err
 }
 
+// LeaseDuration: lama baris 'running' dianggap milik job yang
+// menjalankannya. Lebih panjang dari batas waktu satu percobaan job.
+const LeaseDuration = 10 * time.Minute
+
 // Run menjalankan satu analisis (oleh sistem/worker). Idempoten: input yang
-// sama (hash sama) yang sudah completed tidak dianalisis ulang. Status klaim
-// TIDAK diubah. Error retryable dikembalikan agar job diulang River.
-func (s *Service) Run(ctx context.Context, claimID int64, trigger string, attempt, maxAttempts int) (RunResult, error) {
+// sama (hash sama) yang sudah completed, atau sedang dijalankan job lain
+// dengan lease aktif, tidak dianalisis ulang. leaseToken mengidentifikasi
+// job (percobaan ulang job yang sama boleh melanjutkan barisnya). Status
+// klaim TIDAK diubah. Error retryable dikembalikan agar job diulang River.
+func (s *Service) Run(ctx context.Context, claimID int64, trigger string, attempt, maxAttempts int, leaseToken string) (RunResult, error) {
 	if s.model == nil {
 		return RunResult{Skipped: "disabled"}, nil
 	}
@@ -114,19 +120,34 @@ func (s *Service) Run(ctx context.Context, claimID int64, trigger string, attemp
 	if st := claims.Status(c.Status); st == claims.StatusClosed || st == claims.StatusDraft {
 		return RunResult{Skipped: "claim_" + string(st)}, nil
 	}
-	b, n, err := s.build(ctx, c)
-	if err != nil {
+	if err := s.markInterrupted(ctx, claimID); err != nil {
 		return RunResult{}, err
 	}
-	if n == 0 {
+	b, n, err := s.build(ctx, c)
+	if n == 0 && err == nil {
 		return RunResult{Skipped: "no_open_findings"}, nil
+	}
+	if errors.Is(err, ErrInputRejected) {
+		// Pertahanan berlapis: payload tidak dikirim. Tidak diulang (hasil
+		// pemeriksaan akan sama); dicatat tanpa isi.
+		s.log.Warn("payload AI ditolak pemeriksaan kebocoran", "claim_id", claimID)
+		return RunResult{Skipped: "input_rejected"}, audit.NewLogger(s.q).Record(ctx, audit.Entry{
+			EntityType: audit.EntityClaim, EntityID: &claimID, Action: audit.ActionAIAnalysisFailed,
+			After: map[string]any{"error_code": CodeInputRejected, "final": true, "model": s.model.Name(),
+				"prompt_version": PromptVersion, "trigger": trigger},
+		})
+	}
+	if err != nil {
+		return RunResult{}, err
 	}
 	row, err := s.q.StartAIAnalysis(ctx, db.StartAIAnalysisParams{
 		ClaimID: claimID, Model: s.model.Name(), PromptVersion: PromptVersion,
 		InputHash: b.Hash, FindingCount: int32(n),
+		LeaseToken: leaseToken, LeaseSeconds: int32(LeaseDuration / time.Second),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return RunResult{Skipped: "already_completed"}, nil
+		// Sudah completed, atau sedang dijalankan job lain (lease aktif).
+		return RunResult{Skipped: "completed_or_in_progress"}, nil
 	}
 	if err != nil {
 		return RunResult{}, err
@@ -203,6 +224,26 @@ func (s *Service) Run(ctx context.Context, claimID int64, trigger string, attemp
 	res.Completed = true
 	s.log.Info("analisis AI selesai", "claim_id", claimID, "analysis_id", row.ID, "latency_ms", latency)
 	return res, nil
+}
+
+// markInterrupted menandai baris 'running' dengan lease kedaluwarsa
+// (worker mati/dibatalkan) sebagai gagal AI_INTERRUPTED.
+func (s *Service) markInterrupted(ctx context.Context, claimID int64) error {
+	rows, err := s.q.MarkInterruptedAIAnalyses(ctx, claimID)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		id := r.ID
+		if err := audit.NewLogger(s.q).Record(ctx, audit.Entry{
+			EntityType: audit.EntityAIAnalysis, EntityID: &id, Action: audit.ActionAIAnalysisFailed,
+			After: map[string]any{"claim_id": r.ClaimID, "model": r.Model, "prompt_version": r.PromptVersion,
+				"error_code": CodeInterrupted, "final": true},
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func strPtr(s string) *string {
@@ -310,16 +351,20 @@ type Panel struct {
 	CanRun    bool
 	Status    string // "", running, completed, failed
 	ErrorCode string
-	// Stale: temuan open berubah sejak ringkasan dibuat.
-	Stale        bool
-	Summary      string
-	Notes        map[int64]FindingNote
-	Model        string
-	ServedModel  string
-	Prompt       string
-	UpdatedAt    time.Time
-	HasFindings  bool
-	FindingCount int
+	// Stale: temuan open berubah (atau tidak ada lagi) sejak ringkasan
+	// dibuat; ringkasan lama TIDAK ditampilkan sebagai hasil terkini.
+	Stale bool
+	// InputRejected: payload untuk temuan saat ini ditolak pemeriksaan
+	// kebocoran; ringkasan tidak dapat dibuat.
+	InputRejected bool
+	Summary       string
+	Notes         map[int64]FindingNote
+	Model         string
+	ServedModel   string
+	Prompt        string
+	UpdatedAt     time.Time
+	HasFindings   bool
+	FindingCount  int
 }
 
 // ErrorLabel untuk UI (netral, tanpa detail teknis).
@@ -335,6 +380,8 @@ func (p Panel) ErrorLabel() string {
 		return "Batas permintaan penyedia AI tercapai; coba lagi nanti."
 	case CodeTruncated:
 		return "Keluaran AI terpotong sehingga tidak ditampilkan."
+	case CodeInterrupted:
+		return "Pembuatan ringkasan terhenti sebelum selesai."
 	case "":
 		return ""
 	}
@@ -356,13 +403,21 @@ func (s *Service) GetPanel(ctx context.Context, a claims.Actor, claimID int64) (
 		return Panel{}, err
 	}
 	if p.Enabled {
+		// Kegagalan menyusun payload tidak boleh menjatuhkan halaman
+		// detail klaim: panel saja yang menampilkan keterangan.
 		b, n, err := s.build(ctx, c)
-		if err != nil {
-			return Panel{}, err
-		}
 		p.HasFindings, p.FindingCount = n > 0, n
-		if row.ID != 0 && n > 0 && b.Hash != row.InputHash {
+		switch {
+		case errors.Is(err, ErrInputRejected):
+			p.InputRejected = true
+		case err != nil:
+			s.log.Warn("panel AI: gagal menyusun input", "claim_id", claimID)
+			p.InputRejected = true
+		case row.ID != 0 && (n == 0 || b.Hash != row.InputHash):
 			p.Stale = true
+		}
+		if p.InputRejected {
+			p.CanRun = false
 		}
 	}
 	if row.ID == 0 {
@@ -375,7 +430,11 @@ func (s *Service) GetPanel(ctx context.Context, a claims.Actor, claimID int64) (
 	if row.ServedModel != nil {
 		p.ServedModel = *row.ServedModel
 	}
-	if row.Status != "completed" {
+	if row.Status == "running" && (row.LeaseExpiresAt == nil || row.LeaseExpiresAt.Before(time.Now())) {
+		// Worker mati/dibatalkan; akan ditandai gagal pada proses berikutnya.
+		p.Status, p.ErrorCode = "failed", CodeInterrupted
+	}
+	if row.Status != "completed" || p.Stale {
 		return p, nil
 	}
 	var out Output

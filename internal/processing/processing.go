@@ -74,8 +74,15 @@ func (q *Queue) EnqueueValidationTx(ctx context.Context, tx pgx.Tx, claimID int6
 // Ensure Queue memenuhi validation.Queue.
 var _ validation.Queue = (*Queue)(nil)
 
-// EnqueueAIAnalysis memasukkan job analisis AI (Tahap 6).
+// EnqueueAIAnalysis memasukkan job analisis AI (Tahap 6). Pemicu
+// otomatis setelah validasi ditunda dan digabung per klaim
+// (aianalysis.DebounceWindow); permintaan petugas dijalankan segera.
 func (q *Queue) EnqueueAIAnalysis(ctx context.Context, claimID int64, trigger string) error {
+	if trigger == aianalysis.TriggerValidation {
+		args, opts := aianalysis.DebouncedInsert(claimID, time.Now())
+		_, err := q.client.Insert(ctx, args, opts)
+		return err
+	}
 	_, err := q.client.Insert(ctx, aianalysis.NewArgs(claimID, trigger), nil)
 	return err
 }
