@@ -6,7 +6,7 @@
       "fields": 15,
       "correct": 0,
       "accuracy": 0,
-      "total_ms": 1283,
+      "total_ms": 1298,
       "files": 3
     },
     {
@@ -14,7 +14,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3545,
+      "total_ms": 3443,
       "files": 3
     },
     {
@@ -22,7 +22,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3404,
+      "total_ms": 3241,
       "files": 3
     },
     {
@@ -30,7 +30,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3491,
+      "total_ms": 3219,
       "files": 3
     },
     {
@@ -38,7 +38,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 3570,
+      "total_ms": 3510,
       "files": 3
     },
     {
@@ -46,7 +46,7 @@
       "fields": 15,
       "correct": 3,
       "accuracy": 0.2,
-      "total_ms": 5194,
+      "total_ms": 4600,
       "files": 3
     }
   ],
@@ -62,7 +62,7 @@
     "LOW_QUALITY_DOCUMENT v1",
     "NEEDS_MANUAL_VERIFICATION v1"
   ],
-  "generated_at": "2026-12-21T07:29:52Z",
+  "generated_at": "2026-12-21T08:04:11Z",
   "extractor_version": "rules-v3",
   "engine_versions": [
     "pdftotext 24.02.0",
@@ -346,7 +346,7 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1579,
+          "duration_ms": 1615,
           "fields": [
             {
               "field": "claimant_name",
@@ -396,7 +396,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 851,
+          "duration_ms": 866,
           "fields": [
             {
               "field": "claimant_name",
@@ -428,7 +428,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 8371,
+          "duration_ms": 7630,
           "fields": [
             {
               "field": "claimant_name",
@@ -456,7 +456,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1699,
+          "duration_ms": 1740,
           "fields": [
             {
               "field": "claimant_name",
@@ -490,7 +490,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1617,
+          "duration_ms": 1644,
           "fields": [
             {
               "field": "claimant_name",
@@ -538,7 +538,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1669,
+          "duration_ms": 1634,
           "fields": [
             {
               "field": "claimant_name",
@@ -572,7 +572,7 @@
           "page_mean_confidence": [
             100
           ],
-          "duration_ms": 11,
+          "duration_ms": 10,
           "fields": [
             {
               "field": "claimant_name",
@@ -600,7 +600,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1740,
+          "duration_ms": 1714,
           "fields": [
             {
               "field": "claimant_name",
@@ -650,7 +650,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 54980,
+          "duration_ms": 57278,
           "fields": [
             {
               "field": "claimant_name",
@@ -732,7 +732,7 @@
       "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 72517
+      "total_ms": 74131
     },
     {
       "mode": "scan",
@@ -1007,7 +1007,7 @@
           "page_mean_confidence": [
             83.69
           ],
-          "duration_ms": 1514,
+          "duration_ms": 1560,
           "fields": [
             {
               "field": "claimant_name",
@@ -1057,7 +1057,7 @@
           "page_mean_confidence": [
             82.32
           ],
-          "duration_ms": 819,
+          "duration_ms": 786,
           "fields": [
             {
               "field": "claimant_name",
@@ -1089,7 +1089,7 @@
             85.7,
             87.42
           ],
-          "duration_ms": 8013,
+          "duration_ms": 7173,
           "fields": [
             {
               "field": "claimant_name",
@@ -1117,7 +1117,7 @@
           "page_mean_confidence": [
             84.93
           ],
-          "duration_ms": 1660,
+          "duration_ms": 1606,
           "fields": [
             {
               "field": "claimant_name",
@@ -1151,7 +1151,7 @@
           "page_mean_confidence": [
             94.31
           ],
-          "duration_ms": 1478,
+          "duration_ms": 1586,
           "fields": [
             {
               "field": "claimant_name",
@@ -1199,7 +1199,7 @@
           "page_mean_confidence": [
             94.5
           ],
-          "duration_ms": 1520,
+          "duration_ms": 1515,
           "fields": [
             {
               "field": "claimant_name",
@@ -1233,7 +1233,7 @@
           "page_mean_confidence": [
             93.83
           ],
-          "duration_ms": 1705,
+          "duration_ms": 1873,
           "fields": [
             {
               "field": "claimant_name",
@@ -1261,7 +1261,7 @@
           "page_mean_confidence": [
             93.69
           ],
-          "duration_ms": 1631,
+          "duration_ms": 1731,
           "fields": [
             {
               "field": "claimant_name",
@@ -1311,7 +1311,7 @@
           "page_mean_confidence": [
             35.12
           ],
-          "duration_ms": 55249,
+          "duration_ms": 57493,
           "fields": [
             {
               "field": "claimant_name",
@@ -1393,7 +1393,7 @@
       "wrong_count": 4,
       "unreadable_abstained": 2,
       "unreadable_guessed": 0,
-      "total_ms": 73589
+      "total_ms": 75323
     }
   ]
 }

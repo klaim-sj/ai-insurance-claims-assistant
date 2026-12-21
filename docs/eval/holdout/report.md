@@ -5,7 +5,7 @@
 
 **Status set**: Holdout pertama (Tahap 5). Sejak Tahap 5.5 set ini DIPAKAI untuk menyetel pra-pemrosesan OCR dan ekstraksi, sehingga bukan lagi uji independen; dilaporkan sebagai pembanding.
 
-- Dibuat: 2026-12-21T07:28:44Z
+- Dibuat: 2026-12-21T08:03:08Z
 - Extractor: `rules-v3`; engine: pdftotext 24.02.0, tesseract 5.3.4
 - Aturan validasi: MISSING_DOCUMENT v1, MISSING_FIELD v3, NAME_MISMATCH v2, POLICY_MISMATCH v2, DATE_INCONSISTENCY v1, LOW_QUALITY_DOCUMENT v1, NEEDS_MANUAL_VERIFICATION v1
 - Ambang confidence: tinggi ≥ 85, perlu verifikasi ≥ 60, di bawahnya rendah (uncertain)
@@ -73,7 +73,7 @@ Mode **standar** = alur aplikasi (lapisan teks PDF, Tesseract untuk gambar/halam
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah baca 1 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 27897 ms (rata-rata 3099 ms/dokumen)
+Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah baca 1 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 25149 ms (rata-rata 2794 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -86,15 +86,15 @@ Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah 
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `h01_formulir_klaim_tabel_scan.jpg` | tesseract | 91.5 | 2086 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=salah (dapat "1", harap "1850000") |
-| `h02_identitas_kartu_mono.png` | tesseract | 79.1 | 1569 | claimant_name=benar; nik=uncertain |
-| `h03_surat_keterangan_dokter.pdf` | pdftotext | 100.0 | 15 | claimant_name=benar; event_date=benar |
-| `h04_kwitansi_struk.jpg` | tesseract | 84.0 | 1744 | claimant_name=benar; document_date=benar; amount=benar |
-| `h05_kwitansi_nama_singkat.jpg` | tesseract | 82.3 | 1721 | claimant_name=benar; document_date=benar; amount=uncertain |
-| `h06_formulir_mono_polis_beda.pdf` | pdftotext | 100.0 | 11 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `h07_kwitansi_tanggal_depan.png` | tesseract | 76.7 | 1841 | claimant_name=benar; document_date=benar; amount=uncertain |
-| `h08_identitas_noise_berat.jpg` | tesseract | 40.7 | 17079 | claimant_name=tidak_menebak; nik=tidak_menebak |
-| `h09_surat_dokter_nama_beda_scan.jpg` | tesseract | 90.6 | 1831 | claimant_name=benar; event_date=benar |
+| `h01_formulir_klaim_tabel_scan.jpg` | tesseract | 91.5 | 2063 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=salah (dapat "1", harap "1850000") |
+| `h02_identitas_kartu_mono.png` | tesseract | 79.1 | 1409 | claimant_name=benar; nik=uncertain |
+| `h03_surat_keterangan_dokter.pdf` | pdftotext | 100.0 | 14 | claimant_name=benar; event_date=benar |
+| `h04_kwitansi_struk.jpg` | tesseract | 84.0 | 1539 | claimant_name=benar; document_date=benar; amount=benar |
+| `h05_kwitansi_nama_singkat.jpg` | tesseract | 82.3 | 1544 | claimant_name=benar; document_date=benar; amount=uncertain |
+| `h06_formulir_mono_polis_beda.pdf` | pdftotext | 100.0 | 9 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `h07_kwitansi_tanggal_depan.png` | tesseract | 76.7 | 1631 | claimant_name=benar; document_date=benar; amount=uncertain |
+| `h08_identitas_noise_berat.jpg` | tesseract | 40.7 | 15304 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `h09_surat_dokter_nama_beda_scan.jpg` | tesseract | 90.6 | 1636 | claimant_name=benar; event_date=benar |
 
 ## Mode scan
 
@@ -154,7 +154,7 @@ Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah 
 
 ### Ekstraksi field
 
-Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah baca 1 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 31427 ms (rata-rata 3491 ms/dokumen)
+Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah baca 1 · dokumen tidak terbaca: tidak menebak 2 / menebak 0 · total waktu 29472 ms (rata-rata 3274 ms/dokumen)
 
 | Field | Total | Benar | Salah | Uncertain | Not found | Akurasi |
 |---|---:|---:|---:|---:|---:|---:|
@@ -167,15 +167,15 @@ Akurasi keseluruhan **84.0%** (25 field) · uncertain 3 · not_found 0 · salah 
 
 | File | Engine | Conf. halaman | Waktu (ms) | Hasil |
 |---|---|---|---:|---|
-| `h01_formulir_klaim_tabel_scan.jpg` | tesseract | 91.5 | 2131 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=salah (dapat "1", harap "1850000") |
-| `h02_identitas_kartu_mono.png` | tesseract | 79.1 | 1452 | claimant_name=benar; nik=uncertain |
-| `h03_surat_keterangan_dokter.pdf` | tesseract | 95.7 | 2129 | claimant_name=benar; event_date=benar |
-| `h04_kwitansi_struk.jpg` | tesseract | 84.0 | 1700 | claimant_name=benar; document_date=benar; amount=benar |
-| `h05_kwitansi_nama_singkat.jpg` | tesseract | 82.3 | 1715 | claimant_name=benar; document_date=benar; amount=uncertain |
-| `h06_formulir_mono_polis_beda.pdf` | tesseract | 94.4 | 2240 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
-| `h07_kwitansi_tanggal_depan.png` | tesseract | 76.7 | 1834 | claimant_name=benar; document_date=benar; amount=uncertain |
-| `h08_identitas_noise_berat.jpg` | tesseract | 40.7 | 16521 | claimant_name=tidak_menebak; nik=tidak_menebak |
-| `h09_surat_dokter_nama_beda_scan.jpg` | tesseract | 90.6 | 1705 | claimant_name=benar; event_date=benar |
+| `h01_formulir_klaim_tabel_scan.jpg` | tesseract | 91.5 | 2073 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=salah (dapat "1", harap "1850000") |
+| `h02_identitas_kartu_mono.png` | tesseract | 79.1 | 1495 | claimant_name=benar; nik=uncertain |
+| `h03_surat_keterangan_dokter.pdf` | tesseract | 95.7 | 1967 | claimant_name=benar; event_date=benar |
+| `h04_kwitansi_struk.jpg` | tesseract | 84.0 | 1628 | claimant_name=benar; document_date=benar; amount=benar |
+| `h05_kwitansi_nama_singkat.jpg` | tesseract | 82.3 | 1606 | claimant_name=benar; document_date=benar; amount=uncertain |
+| `h06_formulir_mono_polis_beda.pdf` | tesseract | 94.4 | 2024 | claimant_name=benar; policy_number=benar; nik=benar; event_date=benar; amount=benar |
+| `h07_kwitansi_tanggal_depan.png` | tesseract | 76.7 | 1695 | claimant_name=benar; document_date=benar; amount=uncertain |
+| `h08_identitas_noise_berat.jpg` | tesseract | 40.7 | 15352 | claimant_name=tidak_menebak; nik=tidak_menebak |
+| `h09_surat_dokter_nama_beda_scan.jpg` | tesseract | 90.6 | 1632 | claimant_name=benar; event_date=benar |
 
 ## Perbandingan konfigurasi OCR — formulir klaim berbentuk gambar (1 file)
 
@@ -183,12 +183,12 @@ Akurasi field formulir (nama, polis, NIK, tanggal kejadian, nominal) per konfigu
 
 | Konfigurasi | Field benar | Akurasi | Waktu total (ms) |
 |---|---:|---:|---:|
-| tanpa pra-pemrosesan, PSM 6 (Tahap 5) | 0/5 | 0.0% | 469 |
-| pra-pemrosesan, PSM 3 | 2/5 | 40.0% | 1348 |
-| pra-pemrosesan, PSM 4 | 2/5 | 40.0% | 1298 |
-| pra-pemrosesan, PSM 6 | 1/5 | 20.0% | 1503 |
-| pra-pemrosesan, PSM 11 | 4/5 | 80.0% | 1290 |
-| pra-pemrosesan, PSM 6+11 (produksi) | 4/5 | 80.0% | 2144 |
+| tanpa pra-pemrosesan, PSM 6 (Tahap 5) | 0/5 | 0.0% | 414 |
+| pra-pemrosesan, PSM 3 | 2/5 | 40.0% | 1283 |
+| pra-pemrosesan, PSM 4 | 2/5 | 40.0% | 1326 |
+| pra-pemrosesan, PSM 6 | 1/5 | 20.0% | 1426 |
+| pra-pemrosesan, PSM 11 | 4/5 | 80.0% | 1241 |
+| pra-pemrosesan, PSM 6+11 (produksi) | 4/5 | 80.0% | 1983 |
 
 ## Catatan
 

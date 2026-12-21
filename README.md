@@ -38,7 +38,8 @@ Acuan desain: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 | 5. Validasi | Aturan deterministik, temuan lintas dokumen dengan evidence, job validasi otomatis, panel Temuan, precision/recall + set holdout | ✅ |
 | 5.5 Ketahanan OCR | Pra-pemrosesan gambar, sinonim label lewat konfigurasi, gating confidence (`NEEDS_MANUAL_VERIFICATION`), holdout2 | ✅ (target precision holdout2 belum tercapai; lihat analisis) |
 | 5.6 Alasan field | `status_reason` (label tidak ditemukan vs nilai kosong), MISSING_FIELD v3, pasangan label–nilai lintas baris | ✅ (holdout2 sudah dilihat; tunggu holdout3) |
-| 6+ | AI summary, review temuan, laporan | Berikutnya: 6. AI analysis |
+| 6. AI analysis | Ringkasan & penjelasan temuan oleh Claude (nilai dipseudonimkan, output divalidasi backend), panel Ringkasan AI, `make eval-ai` | ✅ (eval model sungguhan belum dijalankan) |
+| 7+ | Review temuan, laporan | Berikutnya: 6. AI analysis |
 
 ## Stack
 
@@ -488,6 +489,56 @@ serta *evidence coverage*. Dua laporan terpisah:
 - Evaluasi: holdout2 kini **sudah dilihat** (bukan uji independen); lihat
   [`docs/eval/analisis-tahap-5.6.md`](docs/eval/analisis-tahap-5.6.md).
 
+## Ringkasan AI (Tahap 6)
+
+LLM **hanya merangkum dan menjelaskan** temuan yang sudah dihasilkan rule
+engine. AI tidak membuat atau menghapus temuan, tidak mengubah status klaim,
+dan tidak menyimpulkan layak/tidak layak, fraud, atau manfaat. Panel diberi
+label "bahan bantu, bukan keputusan klaim".
+
+- **Pelindungan data**: payload ke model berisi kode/severity/pesan temuan dan
+  rujukan bukti (jenis dokumen, nomor dokumen, halaman, field, catatan
+  sistem). Nilai field (nama, nomor polis, tanggal, nominal, NIK) diganti
+  token pseudonim per klaim (`NAMA_1`, `POLIS_1`, …); teks OCR dan kutipan
+  dokumen tidak pernah dikirim, sehingga isi dokumen tidak dapat menjadi
+  instruksi bagi model. Peta token disimpan di `ai_analyses.token_map`
+  (internal) agar UI menampilkan nilai asli dari database. **Data nyata**
+  memerlukan konfirmasi Legal/Compliance (UU PDP, OJK, kebijakan retensi
+  penyedia) sebelum dikirim ke penyedia AI.
+- **Model**: Claude `claude-opus-5-5` (`AI_MODEL`), effort `medium`,
+  structured outputs (JSON schema), fallback sisi server bila model menolak.
+  SDK `github.com/anthropics/anthropic-sdk-go` v1.84.0 (v2 menuntut Go 1.25).
+- **Validasi output di backend** sebelum disimpan: JSON sesuai schema tanpa
+  field asing, setiap temuan dijelaskan tepat sekali (tanpa `finding_id`
+  karangan), `evidence_refs` merujuk bukti yang ada, `requires_human_review`
+  selalu true, tanpa istilah keputusan ("ditolak", "tidak layak",
+  "disetujui", "fraud", "palsu", …), tanpa pola NIK, hanya token yang ada di
+  input. Gagal → `failed` dengan kode (`AI_OUTPUT_INVALID`, `AI_REFUSAL`,
+  `AI_TIMEOUT`, `AI_RATE_LIMITED`, `AI_OUTPUT_TRUNCATED`, …) dan tidak
+  ditampilkan sebagai hasil.
+- **Kapan berjalan**: job River `analyze_claim` setelah validasi selesai bila
+  ada temuan open, atau tombol **Buat ulang ringkasan** (izin `ai.run`).
+  Idempoten per `input_hash` (sha256 versi prompt + model + payload): input
+  sama tidak dianalisis ulang. Retry terbatas (3x, backoff) untuk
+  timeout/rate limit/gangguan penyedia; bila temuan berubah, panel menandai
+  ringkasan usang.
+- **Konfigurasi**: `AI_ENABLED=auto|true|false` (auto: aktif hanya bila
+  `ANTHROPIC_API_KEY` diisi), `AI_MODEL`. Tanpa key, panel menampilkan
+  "Ringkasan AI tidak aktif"; seluruh fitur lain tetap berjalan.
+- **Audit**: `ai_analysis_requested/started/completed/failed` — ID, model,
+  versi prompt, jumlah temuan, token, latensi, kode error; tanpa prompt atau
+  keluaran AI.
+- **Evaluasi**: `make eval-ai` mengirim payload sintetis dataset utama ke
+  model sungguhan (berbayar; tidak dijalankan di CI) dan melaporkan keluaran
+  valid, cakupan temuan, evidence coverage, rujukan karangan, istilah
+  terlarang, token tak dikenal, pola NIK, penandaan uncertain, latensi, dan
+  token ke [`docs/eval/ai/report.md`](docs/eval/ai/report.md). Jalankan di
+  mesin sendiri:
+
+  ```bash
+  ANTHROPIC_API_KEY=<API_KEY> make eval-ai
+  ```
+
 ### Target Makefile
 
 | Target | Fungsi |
@@ -502,6 +553,7 @@ serta *evidence coverage*. Dua laporan terpisah:
 | `make css` | Build ulang Tailwind (CLI standalone diunduh ke `tmp/bin`) |
 | `make ocr-check` | Cek pdftotext, pdftoppm, tesseract + bahasa `ind` |
 | `make eval` | Evaluasi OCR + ekstraksi + temuan pada tiga set (utama, holdout, holdout2) + ringkasan `docs/eval/summary.md` |
+| `make eval-ai` | Evaluasi ringkasan AI dengan model sungguhan (butuh `ANTHROPIC_API_KEY`) → `docs/eval/ai/` |
 
 ### Environment variable
 
@@ -612,3 +664,13 @@ tanggal, nominal, NIK), pemetaan alasan → MISSING_FIELD/NMV (termasuk
 dokumen berkualitas rendah dan baris lama tanpa alasan), nilai lintas baris
 tidak pernah menjadi mismatch, worker menyimpan `status_reason`, UI
 menampilkan alasan, CHECK database.
+
+Cakupan Tahap 6 (tanpa panggilan API sungguhan; model palsu lewat
+interface): pseudonimisasi (nilai asli, NIK, kutipan, dan teks injeksi tidak
+pernah ada di payload; token konsisten; hash deterministik), validator output
+table-driven (JSON rusak, field asing, temuan karangan/terlewat/ganda,
+evidence di luar jangkauan, istilah keputusan, NIK, token karangan, panjang),
+idempotensi, output tidak valid tidak pernah disimpan, retry vs gagal final,
+refusal, AI nonaktif, AI tidak mengubah status klaim, akses lintas petugas
+dan admin ditolak (service & HTTP), audit tanpa PII, panel UI menampilkan
+nilai asli tanpa token, konfigurasi `AI_ENABLED`/`AI_MODEL`.
