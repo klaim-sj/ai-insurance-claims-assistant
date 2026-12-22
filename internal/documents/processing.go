@@ -124,6 +124,32 @@ type FieldView struct {
 	// diekstrak sebelum Tahap 5.6).
 	Reason      extraction.Reason
 	ReasonLabel string
+	// Correction: koreksi terakhir petugas (nil bila tidak ada). Value tetap
+	// hasil baca OCR.
+	Correction *FieldCorrection
+}
+
+// FieldCorrection adalah koreksi petugas atas satu field (Tahap 7).
+type FieldCorrection struct {
+	Value string
+	By    string
+	At    time.Time
+}
+
+// corrections memetakan (dokumen, field) ke koreksi terakhirnya.
+func (s *Service) corrections(ctx context.Context, claimID int64) (func(docID int64, k extraction.Key) *FieldCorrection, error) {
+	rows, err := s.q.ListFieldCorrections(ctx, claimID)
+	if err != nil {
+		return nil, err
+	}
+	return func(docID int64, k extraction.Key) *FieldCorrection {
+		for _, r := range rows {
+			if r.DocumentID == docID && r.FieldKey == string(k) {
+				return &FieldCorrection{Value: r.Corrected, By: r.ReviewerName, At: r.ReviewedAt}
+			}
+		}
+		return nil
+	}, nil
 }
 
 // OCRPage adalah ringkasan hasil OCR satu halaman (teks sudah disamarkan).
@@ -243,8 +269,14 @@ func (s *Service) Result(ctx context.Context, a claims.Actor, claimID, docID int
 	if err != nil {
 		return Result{}, err
 	}
+	corrected, err := s.corrections(ctx, claimID)
+	if err != nil {
+		return Result{}, err
+	}
 	for _, f := range fields {
-		r.Fields = append(r.Fields, toFieldView(f.ID, f.FieldKey, f.Status, f.FieldValue, f.Confidence, f.PageNumber, f.SourceExcerpt, f.StatusReason))
+		v := toFieldView(f.ID, f.FieldKey, f.Status, f.FieldValue, f.Confidence, f.PageNumber, f.SourceExcerpt, f.StatusReason)
+		v.Correction = corrected(d.ID, v.Key)
+		r.Fields = append(r.Fields, v)
 	}
 	if err := s.audit.Record(ctx, audit.Entry{
 		UserID: &a.UserID, EntityType: audit.EntityDocument, EntityID: &d.ID,
@@ -278,6 +310,10 @@ func (s *Service) Compare(ctx context.Context, a claims.Actor, c db.Claim) ([]Co
 	if err != nil {
 		return nil, err
 	}
+	corrected, err := s.corrections(ctx, c.ID)
+	if err != nil {
+		return nil, err
+	}
 	out := []Comparison{
 		{Key: extraction.KeyClaimantName, Label: "Nama pemohon", ClaimValue: c.ClaimantName},
 		{Key: extraction.KeyPolicyNumber, Label: "Nomor polis", ClaimValue: c.PolicyNumber},
@@ -291,6 +327,9 @@ func (s *Service) Compare(ctx context.Context, a claims.Actor, c db.Claim) ([]Co
 			out[i].Detected = &f
 			out[i].DocumentID = r.DocumentID
 			out[i].Match = f.Status == extraction.StatusFound && SameValue(out[i].Key, f.Value, out[i].ClaimValue)
+			if f.Correction = corrected(r.DocumentID, out[i].Key); f.Correction != nil {
+				out[i].Match = SameValue(out[i].Key, f.Correction.Value, out[i].ClaimValue)
+			}
 			break // baris terurut dari formulir terbaru
 		}
 	}

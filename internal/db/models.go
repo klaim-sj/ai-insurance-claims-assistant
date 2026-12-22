@@ -118,6 +118,19 @@ type OcrResult struct {
 	ProcessedAt    time.Time
 }
 
+type ReviewDecision struct {
+	ID                   int64
+	FindingID            int64
+	ReviewerID           int64
+	Decision             string
+	ReasonCode           string
+	Note                 *string
+	CorrectionJson       []byte
+	AiAnalysisID         *int64
+	AiSuggestionFollowed *bool
+	ReviewedAt           time.Time
+}
+
 type Session struct {
 	Token  string
 	Data   []byte

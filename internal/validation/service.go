@@ -16,12 +16,14 @@ import (
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/authz"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/db"
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/extraction"
 )
 
 // Pemicu validasi (dicatat di audit).
 const (
 	TriggerDocumentsProcessed = "documents_processed"
 	TriggerManual             = "manual"
+	TriggerFieldCorrected     = "field_corrected"
 )
 
 // Error domain.
@@ -71,6 +73,10 @@ type RunResult struct {
 	Reopened      int
 	Resolved      int
 	StatusChanged bool
+	// Escalated: temuan yang masih menunggu supervisor.
+	Escalated int
+
+	claimStatus claims.Status
 }
 
 // Run menjalankan seluruh aturan aktif untuk satu klaim (oleh sistem).
@@ -81,74 +87,97 @@ type RunResult struct {
 // sama berjalan berurutan (baris klaim dikunci selama transaksi).
 func (s *Service) Run(ctx context.Context, claimID int64, trigger string) (RunResult, error) {
 	var res RunResult
-	start := time.Now()
-	var status claims.Status
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		c, err := q.GetClaimForUpdate(ctx, claimID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		status = claims.Status(c.Status)
-		if status == claims.StatusClosed || status == claims.StatusDraft {
-			res.Skipped = "claim_" + string(status)
-			return nil
-		}
-		pending, err := q.CountUnfinishedDocuments(ctx, claimID)
-		if err != nil {
-			return err
-		}
-		if pending > 0 {
-			// Job baru otomatis dimasukkan saat dokumen terakhir selesai.
-			res.Skipped = "documents_pending"
-			return nil
-		}
-		rules, err := s.activeRules(ctx, q)
-		if err != nil {
-			return err
-		}
-		versions := map[string]int{}
-		for _, r := range rules {
-			versions[r.Code] = r.Version
-		}
-		if err := s.audit(ctx, q, claimID, audit.ActionValidationRunStarted, map[string]any{
-			"trigger": trigger, "rule_versions": versions,
-		}); err != nil {
-			return err
-		}
-		in, err := s.loadInput(ctx, q, c)
-		if err != nil {
-			return err
-		}
-		found, err := Evaluate(in, rules)
-		if err != nil {
-			return err
-		}
-		if err := s.persist(ctx, q, claimID, found, &res); err != nil {
-			return err
-		}
-		byCode := map[string]int{}
-		for _, f := range found {
-			byCode[f.Code]++
-		}
-		return s.audit(ctx, q, claimID, audit.ActionValidationRunCompleted, map[string]any{
-			"trigger": trigger, "rule_versions": versions, "findings_by_code": byCode,
-			"open": res.Open, "created": res.Created, "reopened": res.Reopened, "resolved": res.Resolved,
-			"duration_ms": time.Since(start).Milliseconds(),
-		})
+		var err error
+		res, err = s.RunTx(ctx, tx, claimID, trigger)
+		return err
 	})
-	if err != nil || res.Skipped != "" {
+	if err != nil {
 		return res, err
 	}
+	return s.AfterCommit(ctx, claimID, trigger, res)
+}
+
+// RunTx menjalankan validasi di transaksi pemanggil (mis. bersama koreksi
+// field). Setelah commit, pemanggil WAJIB memanggil AfterCommit.
+func (s *Service) RunTx(ctx context.Context, tx pgx.Tx, claimID int64, trigger string) (RunResult, error) {
+	var res RunResult
+	start := time.Now()
+	q := s.q.WithTx(tx)
+	c, err := q.GetClaimForUpdate(ctx, claimID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return res, ErrNotFound
+	}
+	if err != nil {
+		return res, err
+	}
+	res.claimStatus = claims.Status(c.Status)
+	if res.claimStatus == claims.StatusClosed || res.claimStatus == claims.StatusDraft {
+		res.Skipped = "claim_" + string(res.claimStatus)
+		return res, nil
+	}
+	pending, err := q.CountUnfinishedDocuments(ctx, claimID)
+	if err != nil {
+		return res, err
+	}
+	if pending > 0 {
+		// Job baru otomatis dimasukkan saat dokumen terakhir selesai.
+		res.Skipped = "documents_pending"
+		return res, nil
+	}
+	rules, err := s.activeRules(ctx, q)
+	if err != nil {
+		return res, err
+	}
+	versions := map[string]int{}
+	for _, r := range rules {
+		versions[r.Code] = r.Version
+	}
+	if err := s.audit(ctx, q, claimID, audit.ActionValidationRunStarted, map[string]any{
+		"trigger": trigger, "rule_versions": versions,
+	}); err != nil {
+		return res, err
+	}
+	in, err := s.loadInput(ctx, q, c)
+	if err != nil {
+		return res, err
+	}
+	found, err := Evaluate(in, rules)
+	if err != nil {
+		return res, err
+	}
+	if err := s.persist(ctx, q, claimID, found, &res); err != nil {
+		return res, err
+	}
+	byCode := map[string]int{}
+	for _, f := range found {
+		byCode[f.Code]++
+	}
+	return res, s.audit(ctx, q, claimID, audit.ActionValidationRunCompleted, map[string]any{
+		"trigger": trigger, "rule_versions": versions, "findings_by_code": byCode,
+		"open": res.Open, "escalated": res.Escalated,
+		"created": res.Created, "reopened": res.Reopened, "resolved": res.Resolved,
+		"duration_ms": time.Since(start).Milliseconds(),
+	})
+}
+
+// AfterCommit memperbarui status klaim dan memicu langkah lanjutan setelah
+// transaksi RunTx berhasil di-commit.
+func (s *Service) AfterCommit(ctx context.Context, claimID int64, trigger string, res RunResult) (RunResult, error) {
+	if res.Skipped != "" {
+		return res, nil
+	}
 	// Status klaim diubah setelah commit (SystemTransition memakai
-	// transaksinya sendiri). Hanya needs_review, hanya dari status antrean;
-	// need_documents TIDAK PERNAH di-set otomatis.
-	if res.Open > 0 && (status == claims.StatusSubmitted || status == claims.StatusProcessing) {
-		_, err := s.claims.SystemTransition(ctx, claimID, claims.StatusNeedsReview,
-			"Validasi otomatis: ada temuan yang perlu ditinjau petugas.")
+	// transaksinya sendiri). Hanya needs_review, hanya dari status antrean
+	// atau reviewed (temuan baru setelah ditinjau); need_documents TIDAK
+	// PERNAH di-set otomatis.
+	status := res.claimStatus
+	if res.Open+res.Escalated > 0 && (status == claims.StatusSubmitted || status == claims.StatusProcessing || status == claims.StatusReviewed) {
+		reason := "Validasi otomatis: ada temuan yang perlu ditinjau petugas."
+		if status == claims.StatusReviewed {
+			reason = "Validasi otomatis: ada temuan baru setelah klaim ditandai sudah ditinjau."
+		}
+		_, err := s.claims.SystemTransition(ctx, claimID, claims.StatusNeedsReview, reason)
 		var te *claims.TransitionError
 		switch {
 		case err == nil:
@@ -223,6 +252,19 @@ func (s *Service) loadInput(ctx context.Context, q *db.Queries, c db.Claim) (Inp
 		}
 		in.Documents[i].Fields = append(in.Documents[i].Fields, fl)
 	}
+	// Koreksi petugas menggantikan hasil baca OCR dan dianggap pasti; nilai
+	// asli tetap ada di extracted_fields.
+	corrections, err := q.ListFieldCorrections(ctx, c.ID)
+	if err != nil {
+		return in, err
+	}
+	for _, k := range corrections {
+		i, ok := idx[k.DocumentID]
+		if !ok || in.Documents[i].Status != "completed" {
+			continue
+		}
+		applyCorrection(&in.Documents[i], k.FieldKey, k.Corrected)
+	}
 	pages, err := q.ListValidationPages(ctx, c.ID)
 	if err != nil {
 		return in, err
@@ -235,6 +277,17 @@ func (s *Service) loadInput(ctx context.Context, q *db.Queries, c db.Claim) (Inp
 		}
 	}
 	return in, nil
+}
+
+func applyCorrection(d *Document, key, value string) {
+	certain := 100.0
+	for i := range d.Fields {
+		if f := &d.Fields[i]; f.Key == key {
+			f.Value, f.Status, f.Confidence, f.Reason, f.Corrected = value, string(extraction.StatusFound), &certain, "", true
+			return
+		}
+	}
+	d.Fields = append(d.Fields, Field{Key: key, Value: value, Status: string(extraction.StatusFound), Confidence: &certain, Corrected: true})
 }
 
 func (s *Service) persist(ctx context.Context, q *db.Queries, claimID int64, found []Finding, res *RunResult) error {
@@ -260,21 +313,36 @@ func (s *Service) persist(ctx context.Context, q *db.Queries, claimID int64, fou
 			if err := f.Validate(); err != nil {
 				return err
 			}
+			var old []Evidence
+			if err := json.Unmarshal(e.EvidenceJson, &old); err != nil {
+				return fmt.Errorf("evidence temuan %d: %w", e.ID, err)
+			}
+			changed := !sameEvidenceValues(old, f.Evidence)
 			row, err := q.RefreshFinding(ctx, db.RefreshFindingParams{
-				ID: e.ID, RuleID: f.RuleID, RuleVersion: int32(f.RuleVersion),
+				EvidenceChanged: changed,
+				ID:              e.ID, RuleID: f.RuleID, RuleVersion: int32(f.RuleVersion),
 				Severity: string(f.Severity), Message: f.Message, EvidenceJson: ev,
 			})
 			if err != nil {
 				return fmt.Errorf("perbarui temuan: %w", err)
 			}
-			if e.Status == "resolved" {
+			if row.Status == "open" && e.Status != "open" {
 				res.Reopened++
-				if err := s.auditFinding(ctx, q, row, audit.ActionFindingCreated, map[string]any{"reopened": true}); err != nil {
+				reason := "condition_detected_again"
+				if e.Status != "resolved" {
+					reason = "evidence_changed"
+				}
+				if err := s.auditFinding(ctx, q, row, audit.ActionFindingCreated, map[string]any{
+					"reopened": true, "reason": reason, "previous_status": e.Status,
+				}); err != nil {
 					return err
 				}
 			}
-			if row.Status == "open" {
+			switch row.Status {
+			case "open":
 				res.Open++
+			case "escalated":
+				res.Escalated++
 			}
 			continue
 		}
@@ -288,10 +356,17 @@ func (s *Service) persist(ctx context.Context, q *db.Queries, claimID int64, fou
 			return err
 		}
 	}
-	// Kondisi yang tidak lagi terdeteksi: temuan open menjadi resolved.
-	// Temuan dismissed (keputusan petugas, Tahap 7) tidak diubah.
+	// Kondisi yang tidak lagi terdeteksi: temuan open/accepted menjadi
+	// resolved. Temuan dismissed tetap; temuan escalated tetap di antrean
+	// supervisor sampai diputuskan.
 	for _, e := range existing {
-		if seen[e.Fingerprint] || e.Status != "open" {
+		if seen[e.Fingerprint] {
+			continue
+		}
+		if e.Status == "escalated" {
+			res.Escalated++
+		}
+		if e.Status != "open" && e.Status != "accepted" {
 			continue
 		}
 		if err := q.ResolveFinding(ctx, e.ID); err != nil {
@@ -445,6 +520,10 @@ func (f FindingView) StatusLabel() string {
 		return "Kondisi tidak terdeteksi lagi"
 	case "dismissed":
 		return "Diabaikan petugas"
+	case "accepted":
+		return "Sudah dikonfirmasi petugas"
+	case "escalated":
+		return "Menunggu pendapat supervisor"
 	}
 	return f.Status
 }
@@ -486,7 +565,9 @@ type Panel struct {
 	Open []FindingView
 	// NMVGroups: NEEDS_MANUAL_VERIFICATION open, dikelompokkan per dokumen.
 	NMVGroups []PanelNMVGroup
-	// Closed: temuan resolved/dismissed.
+	// Escalated: temuan yang menunggu keputusan supervisor.
+	Escalated []FindingView
+	// Closed: temuan accepted/dismissed/resolved.
 	Closed      []FindingView
 	OpenCount   int
 	Suggestions []Suggestion
@@ -526,6 +607,10 @@ func (s *Service) Findings(ctx context.Context, a claims.Actor, claimID int64) (
 			return Panel{}, fmt.Errorf("evidence temuan %d: %w", r.ID, err)
 		}
 		p.Findings = append(p.Findings, v)
+		if r.Status == "escalated" {
+			p.Escalated = append(p.Escalated, v)
+			continue
+		}
 		if r.Status != "open" {
 			p.Closed = append(p.Closed, v)
 			continue

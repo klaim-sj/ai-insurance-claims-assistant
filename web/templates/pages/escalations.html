@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1 class="text-2xl font-bold tracking-tight">Perlu pendapat supervisor</h1>
+<p class="mt-1 max-w-3xl text-sm text-slate-600">Temuan yang dieskalasi petugas, yang terlama lebih dulu. Buka temuan untuk memeriksa bukti dan memberi keputusan. Keputusan ini menyangkut temuan, bukan manfaat klaim.</p>
+{{if .Data}}
+<ul class="mt-6 space-y-4">
+  {{range .Data}}
+  <li class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-sm font-semibold">{{.ClaimNumber}} · {{findingCodeLabel .FindingCode}}</p>
+        <p class="mt-1 text-sm text-slate-800">{{.Message}}</p>
+        <p class="mt-2 text-sm"><span class="font-medium">Alasan:</span> {{reviewReasonLabel .ReasonCode}}</p>
+        {{if .Note}}<p class="mt-1 whitespace-pre-line rounded bg-slate-100 px-2 py-1 text-sm text-slate-700">{{.Note}}</p>{{end}}
+        <p class="mt-2 text-xs text-slate-500">Dieskalasi {{.EscalatedBy}} · {{datetime .EscalatedAt}}{{if .AssigneeName}} · petugas klaim: {{.AssigneeName}}{{end}}</p>
+      </div>
+      <a href="/claims/{{.ClaimID}}#finding-{{.FindingID}}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Tinjau temuan<span class="sr-only"> pada {{.ClaimNumber}}</span></a>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">Tidak ada temuan yang menunggu pendapat supervisor.</p>
+{{end}}
+{{end}}

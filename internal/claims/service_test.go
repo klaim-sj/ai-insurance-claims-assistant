@@ -238,6 +238,12 @@ func TestValidTransitionsWriteHistoryAndAudit(t *testing.T) {
 	for _, s := range steps {
 		var err error
 		var got db.Claim
+		if s.to == claims.StatusReviewed {
+			// Syarat Tahap 7: validasi sudah berjalan untuk klaim ini.
+			if err := audit.NewLogger(e.q).Record(ctx, audit.Entry{EntityType: audit.EntityClaim, EntityID: &c.ID, Action: audit.ActionValidationRunCompleted}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if s.system {
 			got, err = e.svc.SystemTransition(ctx, c.ID, s.to, s.reason)
 		} else {

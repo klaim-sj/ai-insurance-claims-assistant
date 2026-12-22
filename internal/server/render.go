@@ -14,6 +14,7 @@ import (
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/documents"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/extraction"
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/review"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
 )
 
@@ -46,6 +47,7 @@ var pageFiles = map[string][]string{
 	"claims_list":     {"layout/base.html", "layout/app.html", "pages/claims_list.html"},
 	"claim_form":      {"layout/base.html", "layout/app.html", "pages/claim_form.html"},
 	"claim_detail":    {"layout/base.html", "layout/app.html", "pages/claim_detail.html"},
+	"escalations":     {"layout/base.html", "layout/app.html", "pages/escalations.html"},
 	"document_result": {"layout/base.html", "layout/app.html", "pages/document_result.html"},
 }
 
@@ -130,8 +132,14 @@ var templateFuncs = template.FuncMap{
 	"findingCodeLabel": findingCodeLabel,
 	// card: data sub-template finding_card (temuan + data halaman).
 	"card": func(root pageData, f validation.FindingView) findingCard {
-		return findingCard{FindingView: f, Root: root}
+		return newFindingCard(root, f)
 	},
+	// --- Tahap 7: keputusan petugas ---
+	"reviewReasonLabel": review.ReasonLabel,
+	"reviewReasons":     review.ReasonsFor,
+	"derefBool":         func(b *bool) bool { return b != nil && *b },
+	"noteMax":           func() int { return review.MaxNoteLength },
+	"reviewVersion":     func(p review.Panel, id int64) string { return p.Items[id].Version },
 	// aiGroupNote: penjelasan AI untuk kelompok verifikasi manual dokumen.
 	"aiGroupNote": func(p aianalysis.Panel, docID int64) *aianalysis.GroupNote {
 		if n, ok := p.GroupNotes[docID]; ok {
@@ -266,5 +274,34 @@ func findingCodeLabel(code string) string {
 // findingCard adalah data sub-template "finding_card".
 type findingCard struct {
 	validation.FindingView
-	Root pageData
+	Root   pageData
+	Review review.Item
+	// CanReview: klaim masih dalam tahap peninjauan.
+	CanReview bool
+	Decisions []review.Decision
+	// AIAnalysisID: analisis yang sarannya tampil untuk temuan ini (0 = tidak ada).
+	AIAnalysisID int64
+}
+
+func newFindingCard(root pageData, f validation.FindingView) findingCard {
+	c := findingCard{FindingView: f, Root: root}
+	d, ok := root.Data.(claimDetailData)
+	if !ok {
+		return c
+	}
+	c.Review, c.CanReview, c.Decisions = d.Review.Items[f.ID], d.Review.CanReview, d.Review.Decisions
+	if f.Status == "resolved" {
+		return c
+	}
+	_, single := d.AI.Notes[f.ID]
+	_, group := d.AI.GroupNotes[validation.PrimaryDocument(f.Evidence)]
+	if single || (group && f.Code == validation.CodeNeedsManualVerification) {
+		c.AIAnalysisID = d.AI.AnalysisID
+	}
+	return c
+}
+
+// Correctable: bukti ini berasal dari field dokumen yang dapat dikoreksi.
+func (c findingCard) Correctable(e validation.Evidence) bool {
+	return c.Review.CanDecide && e.Source == validation.SourceDocument && e.Field != ""
 }

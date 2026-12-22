@@ -122,7 +122,7 @@ func (q *Queries) ListActiveValidationRules(ctx context.Context) ([]ValidationRu
 const listClaimFindings = `-- name: ListClaimFindings :many
 SELECT id, claim_id, rule_id, rule_version, finding_code, severity, message, evidence_json, fingerprint, status, created_at, updated_at, last_seen_at, resolved_at FROM validation_findings
 WHERE claim_id = $1
-ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'dismissed' THEN 1 ELSE 2 END,
+ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'escalated' THEN 1 WHEN 'resolved' THEN 3 ELSE 2 END,
          CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
          id
 `
@@ -339,7 +339,9 @@ func (q *Queries) ListValidationPages(ctx context.Context, claimID int64) ([]Lis
 const refreshFinding = `-- name: RefreshFinding :one
 UPDATE validation_findings
 SET rule_id = $2, rule_version = $3, severity = $4, message = $5, evidence_json = $6,
-    status = CASE WHEN status = 'resolved' THEN 'open' ELSE status END,
+    status = CASE WHEN status = 'resolved'
+                    OR ($7::boolean AND status IN ('accepted', 'dismissed'))
+                  THEN 'open' ELSE status END,
     resolved_at = CASE WHEN status = 'resolved' THEN NULL ELSE resolved_at END,
     last_seen_at = now()
 WHERE id = $1
@@ -347,16 +349,19 @@ RETURNING id, claim_id, rule_id, rule_version, finding_code, severity, message, 
 `
 
 type RefreshFindingParams struct {
-	ID           int64
-	RuleID       int64
-	RuleVersion  int32
-	Severity     string
-	Message      string
-	EvidenceJson []byte
+	ID              int64
+	RuleID          int64
+	RuleVersion     int32
+	Severity        string
+	Message         string
+	EvidenceJson    []byte
+	EvidenceChanged bool
 }
 
 // Kondisi masih ada: perbarui isi (mis. versi aturan/evidence) tanpa
-// membuat baris baru. Temuan resolved dibuka kembali; dismissed tetap.
+// membuat baris baru. Temuan resolved dibuka kembali. Temuan yang sudah
+// diputuskan (accepted/dismissed) tetap, kecuali nilai buktinya berubah
+// (evidence_changed): keputusan lama tidak menutupi perbedaan baru.
 func (q *Queries) RefreshFinding(ctx context.Context, arg RefreshFindingParams) (ValidationFinding, error) {
 	row := q.db.QueryRow(ctx, refreshFinding,
 		arg.ID,
@@ -365,6 +370,7 @@ func (q *Queries) RefreshFinding(ctx context.Context, arg RefreshFindingParams) 
 		arg.Severity,
 		arg.Message,
 		arg.EvidenceJson,
+		arg.EvidenceChanged,
 	)
 	var i ValidationFinding
 	err := row.Scan(
@@ -389,7 +395,7 @@ func (q *Queries) RefreshFinding(ctx context.Context, arg RefreshFindingParams) 
 const resolveFinding = `-- name: ResolveFinding :exec
 UPDATE validation_findings
 SET status = 'resolved', resolved_at = now()
-WHERE id = $1 AND status = 'open'
+WHERE id = $1 AND status IN ('open', 'accepted')
 `
 
 func (q *Queries) ResolveFinding(ctx context.Context, id int64) error {

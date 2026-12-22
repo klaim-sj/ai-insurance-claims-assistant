@@ -43,10 +43,14 @@ RETURNING *;
 
 -- name: RefreshFinding :one
 -- Kondisi masih ada: perbarui isi (mis. versi aturan/evidence) tanpa
--- membuat baris baru. Temuan resolved dibuka kembali; dismissed tetap.
+-- membuat baris baru. Temuan resolved dibuka kembali. Temuan yang sudah
+-- diputuskan (accepted/dismissed) tetap, kecuali nilai buktinya berubah
+-- (evidence_changed): keputusan lama tidak menutupi perbedaan baru.
 UPDATE validation_findings
 SET rule_id = $2, rule_version = $3, severity = $4, message = $5, evidence_json = $6,
-    status = CASE WHEN status = 'resolved' THEN 'open' ELSE status END,
+    status = CASE WHEN status = 'resolved'
+                    OR (sqlc.arg(evidence_changed)::boolean AND status IN ('accepted', 'dismissed'))
+                  THEN 'open' ELSE status END,
     resolved_at = CASE WHEN status = 'resolved' THEN NULL ELSE resolved_at END,
     last_seen_at = now()
 WHERE id = $1
@@ -55,12 +59,12 @@ RETURNING *;
 -- name: ResolveFinding :exec
 UPDATE validation_findings
 SET status = 'resolved', resolved_at = now()
-WHERE id = $1 AND status = 'open';
+WHERE id = $1 AND status IN ('open', 'accepted');
 
 -- name: ListClaimFindings :many
 SELECT * FROM validation_findings
 WHERE claim_id = $1
-ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'dismissed' THEN 1 ELSE 2 END,
+ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'escalated' THEN 1 WHEN 'resolved' THEN 3 ELSE 2 END,
          CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
          id;
 
