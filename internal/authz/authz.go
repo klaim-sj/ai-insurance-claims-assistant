@@ -60,7 +60,14 @@ const (
 	// PermValidationRun: menjalankan ulang validasi aturan pada klaim.
 	PermValidationRun Permission = "validation.run"
 	// PermAIRun: meminta (ulang) ringkasan AI atas temuan klaim.
-	PermAIRun       Permission = "ai.run"
+	PermAIRun Permission = "ai.run"
+	// PermFindingsReview: memberi keputusan atas temuan klaim yang boleh
+	// diakses dan menandai klaim sudah ditinjau.
+	PermFindingsReview Permission = "findings.review"
+	// PermEscalationsResolve: melihat antrean eskalasi dan memutuskan
+	// temuan yang dieskalasi.
+	PermEscalationsResolve Permission = "escalations.resolve"
+
 	PermReportsView Permission = "reports.view"
 	PermUsersManage Permission = "users.manage"
 )
@@ -74,14 +81,14 @@ var matrix = map[Role]map[Permission]bool{
 		PermDashboardView: true, PermClaimsView: true, PermClaimsCreate: true,
 		PermClaimsEdit: true, PermClaimsTransition: true,
 		PermDocumentsView: true, PermDocumentsUpload: true, PermDocumentsProcess: true,
-		PermValidationRun: true, PermAIRun: true,
+		PermValidationRun: true, PermAIRun: true, PermFindingsReview: true,
 	},
 	RoleSupervisor: {
 		PermDashboardView: true, PermClaimsView: true, PermClaimsCreate: true,
 		PermClaimsEdit: true, PermClaimsTransition: true, PermClaimsViewAll: true,
 		PermClaimsReassign: true, PermReportsView: true,
 		PermDocumentsView: true, PermDocumentsUpload: true, PermDocumentsProcess: true,
-		PermValidationRun: true, PermAIRun: true,
+		PermValidationRun: true, PermAIRun: true, PermFindingsReview: true, PermEscalationsResolve: true,
 	},
 	RoleAdmin: {PermDashboardView: true, PermReportsView: true, PermUsersManage: true},
 }
@@ -124,6 +131,7 @@ type MenuItem struct {
 var menu = []MenuItem{
 	{Label: "Dashboard", Path: "/dashboard", Perm: PermDashboardView},
 	{Label: "Klaim", Path: "/claims", Perm: PermClaimsView},
+	{Label: "Eskalasi", Path: "/escalations", Perm: PermEscalationsResolve},
 	{Label: "Laporan", Path: "/reports", Perm: PermReportsView},
 	{Label: "Pengguna", Path: "/admin/users", Perm: PermUsersManage},
 }

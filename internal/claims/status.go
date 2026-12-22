@@ -3,6 +3,7 @@ package claims
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Status adalah status administrasi klaim; nilainya sama dengan kolom
@@ -121,6 +122,7 @@ var transitions = map[Status]map[Status]actorKind{
 	StatusReviewed: {
 		StatusNeedDocuments: byUser,
 		StatusClosed:        byUser,
+		StatusNeedsReview:   bySystem, // validasi menemukan temuan baru setelah ditinjau
 	},
 	StatusClosed: {},
 }
@@ -153,6 +155,38 @@ var (
 	ErrReasonTooLong     = fmt.Errorf("alasan maksimal %d karakter", MaxReasonLength)
 	ErrClosed            = errors.New("klaim sudah ditutup dan tidak dapat diubah")
 )
+
+// ReviewIncompleteError: klaim belum dapat ditandai sudah ditinjau.
+type ReviewIncompleteError struct {
+	Open, Escalated, PendingDocuments int64
+	// NotValidated: aturan validasi belum berjalan sejak dokumen terakhir
+	// selesai diproses, sehingga "tidak ada temuan" belum berarti apa-apa.
+	NotValidated bool
+}
+
+// OrNil mengembalikan nil bila tidak ada yang menghalangi.
+func (e ReviewIncompleteError) OrNil() *ReviewIncompleteError {
+	if e == (ReviewIncompleteError{}) {
+		return nil
+	}
+	return &e
+}
+
+func (e *ReviewIncompleteError) Error() string {
+	var parts []string
+	add := func(n int64, f string) {
+		if n > 0 {
+			parts = append(parts, fmt.Sprintf(f, n))
+		}
+	}
+	add(e.Open, "%d temuan perlu ditinjau")
+	add(e.Escalated, "%d temuan menunggu supervisor")
+	add(e.PendingDocuments, "%d dokumen sedang diproses")
+	if e.NotValidated && e.PendingDocuments == 0 {
+		parts = append(parts, "validasi belum dijalankan untuk dokumen terbaru (gunakan “Jalankan ulang validasi”)")
+	}
+	return strings.Join(parts, ", ")
+}
 
 // TransitionError menjelaskan transisi yang ditolak. errors.Is(err,
 // ErrInvalidTransition) bernilai true.

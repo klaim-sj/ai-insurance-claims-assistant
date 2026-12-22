@@ -29,10 +29,10 @@ else
   TW_ARCH := x64
 endif
 
-.PHONY: help run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval eval-ai ocr-check
+.PHONY: help run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval eval-ai eval-review ocr-check
 
 help:
-	@echo "Target: run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval ocr-check"
+	@echo "Target: run test vet migrate-up migrate-down migrate-status migrate-test sqlc seed css db-check eval eval-ai eval-review ocr-check"
 
 db-check:
 	@pg_isready >/dev/null || (echo "PostgreSQL belum jalan. Jalankan: service postgresql start" && exit 1)
@@ -94,6 +94,12 @@ eval: ocr-check
 eval-ai: ocr-check
 	go run ./cmd/eval -samples sample-data -out docs/eval -dataset utama -ai
 	go run ./cmd/eval -samples sample-data/holdout2 -out docs/eval/holdout2 -dataset holdout2 -holdout -ai
+
+# Ringkasan metrik tinjauan petugas (Tahap 7) dari data demo: OCR sungguhan,
+# keputusan TERSKRIP dari expected.json, dan model AI TIRUAN. Berjalan di
+# skema sementara pada TEST_DATABASE_URL yang dihapus saat selesai.
+eval-review: ocr-check db-check
+	go run ./cmd/eval -review -samples sample-data,sample-data/holdout,sample-data/holdout2 -out docs/eval/review
 
 seed: db-check
 	go run ./cmd/seed

@@ -51,7 +51,7 @@ func TestMenuFor(t *testing.T) {
 	}
 	want := map[Role][]string{
 		RoleClaimsOfficer: {"/dashboard", "/claims"},
-		RoleSupervisor:    {"/dashboard", "/claims", "/reports"},
+		RoleSupervisor:    {"/dashboard", "/claims", "/escalations", "/reports"},
 		RoleAdmin:         {"/dashboard", "/reports", "/admin/users"},
 	}
 	for role, w := range want {

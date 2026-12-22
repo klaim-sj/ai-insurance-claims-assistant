@@ -1,0 +1,141 @@
+{
+  "note": "Data sintetis, petugas TERSKRIP berdasarkan expected.json, dan model AI TIRUAN. Angka ini membuktikan bahwa metrik dihitung dengan benar dari alur produksi; angka ini BUKAN ukuran perilaku petugas atau mutu saran AI.",
+  "datasets": [
+    "sample-data",
+    "sample-data/holdout",
+    "sample-data/holdout2"
+  ],
+  "claims": 20,
+  "decisions": 72,
+  "human_correction_rate": [
+    {
+      "field": "amount",
+      "extracted": 31,
+      "corrected": 9,
+      "rate": 0.2903225806451613
+    },
+    {
+      "field": "claimant_name",
+      "extracted": 72,
+      "corrected": 12,
+      "rate": 0.16666666666666666
+    },
+    {
+      "field": "document_date",
+      "extracted": 30,
+      "corrected": 0,
+      "rate": 0
+    },
+    {
+      "field": "event_date",
+      "extracted": 38,
+      "corrected": 8,
+      "rate": 0.21052631578947367
+    },
+    {
+      "field": "nik",
+      "extracted": 29,
+      "corrected": 5,
+      "rate": 0.1724137931034483
+    },
+    {
+      "field": "policy_number",
+      "extracted": 19,
+      "corrected": 5,
+      "rate": 0.2631578947368421
+    }
+  ],
+  "decisions_by_finding_code": [
+    {
+      "finding_code": "DATE_INCONSISTENCY",
+      "accept": 4,
+      "correct": 1,
+      "dismiss": 0,
+      "escalate": 4,
+      "total": 9
+    },
+    {
+      "finding_code": "LOW_QUALITY_DOCUMENT",
+      "accept": 3,
+      "correct": 0,
+      "dismiss": 0,
+      "escalate": 0,
+      "total": 3
+    },
+    {
+      "finding_code": "MISSING_DOCUMENT",
+      "accept": 5,
+      "correct": 0,
+      "dismiss": 0,
+      "escalate": 0,
+      "total": 5
+    },
+    {
+      "finding_code": "NAME_MISMATCH",
+      "accept": 3,
+      "correct": 1,
+      "dismiss": 1,
+      "escalate": 3,
+      "total": 8
+    },
+    {
+      "finding_code": "NEEDS_MANUAL_VERIFICATION",
+      "accept": 7,
+      "correct": 36,
+      "dismiss": 0,
+      "escalate": 0,
+      "total": 43
+    },
+    {
+      "finding_code": "POLICY_MISMATCH",
+      "accept": 3,
+      "correct": 1,
+      "dismiss": 0,
+      "escalate": 0,
+      "total": 4
+    }
+  ],
+  "ai_suggestions": {
+    "followed": 64,
+    "replaced": 8,
+    "followed_rate": 0.8888888888888888,
+    "by_reason": [
+      {
+        "decision": "accept",
+        "reason_code": "additional_document_requested",
+        "followed": 8,
+        "replaced": 0
+      },
+      {
+        "decision": "accept",
+        "reason_code": "finding_confirmed",
+        "followed": 10,
+        "replaced": 0
+      },
+      {
+        "decision": "accept",
+        "reason_code": "verified_manual",
+        "followed": 7,
+        "replaced": 0
+      },
+      {
+        "decision": "correct",
+        "reason_code": "ocr_misread",
+        "followed": 39,
+        "replaced": 0
+      },
+      {
+        "decision": "dismiss",
+        "reason_code": "name_variation",
+        "followed": 0,
+        "replaced": 1
+      },
+      {
+        "decision": "escalate",
+        "reason_code": "supervisor_opinion_needed",
+        "followed": 0,
+        "replaced": 7
+      }
+    ]
+  }
+}

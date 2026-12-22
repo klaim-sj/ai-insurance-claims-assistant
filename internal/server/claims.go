@@ -19,6 +19,7 @@ import (
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/claims"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/documents"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/extraction"
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/review"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
 )
 
@@ -40,6 +41,9 @@ func (s *Server) claimRoutes(r chi.Router) {
 		r.With(s.requirePerm(authz.PermClaimsTransition)).Post("/status", s.claimTransition)
 		r.With(s.requirePerm(authz.PermValidationRun)).Post("/validation", s.validationRun)
 		r.With(s.requirePerm(authz.PermAIRun)).Post("/ai", s.aiRun)
+		r.With(s.requirePerm(authz.PermFindingsReview)).Post("/findings/{findingID:[0-9]+}/review", s.findingReview)
+		r.With(s.requirePerm(authz.PermFindingsReview)).Post("/findings/bulk-verify", s.findingsBulkVerify)
+		r.With(s.requirePerm(authz.PermFindingsReview)).Post("/review/complete", s.reviewComplete)
 		s.documentRoutes(r)
 	})
 }
@@ -440,6 +444,9 @@ type claimDetailData struct {
 
 	// Tahap 6: ringkasan AI (bahan bantu, bukan keputusan).
 	AI aianalysis.Panel
+
+	// Tahap 7: keputusan petugas atas temuan.
+	Review review.Panel
 }
 
 // comparisonRow adalah satu baris "data terdeteksi vs data klaim".
@@ -495,7 +502,7 @@ func (s *Server) renderDetailWith(w http.ResponseWriter, r *http.Request, status
 			// berbeda dan lolos validasi data klaim; tidak ada perubahan
 			// otomatis.
 			row.CanApply = data.CanEdit && c.Detected != nil && !c.Match &&
-				c.Detected.Status == extraction.StatusFound &&
+				c.Detected.Status == extraction.StatusFound && c.Detected.Correction == nil &&
 				claims.ValidDetectedValue(string(c.Key), c.Detected.Value)
 			data.Comparisons = append(data.Comparisons, row)
 		}
@@ -509,6 +516,10 @@ func (s *Server) renderDetailWith(w http.ResponseWriter, r *http.Request, status
 		det.Status != claims.StatusDraft
 	data.CanSuggestNeedDocuments = slices.Contains(det.NextStatuses, claims.StatusNeedDocuments)
 	if data.AI, err = s.ai.GetPanel(ctx, a, det.Claim.ID); err != nil {
+		s.claimServiceError(w, r, err)
+		return
+	}
+	if data.Review, err = s.review.GetPanel(ctx, a, det.Claim.ID); err != nil {
 		s.claimServiceError(w, r, err)
 		return
 	}
@@ -580,7 +591,11 @@ func (s *Server) claimTransition(w http.ResponseWriter, r *http.Request) {
 
 	c, err := s.claims.TransitionStatus(ctx, actorOf(u), id, to, reason)
 	var te *claims.TransitionError
+	var ri *claims.ReviewIncompleteError
 	switch {
+	case errors.As(err, &ri):
+		s.renderDetail(w, r, http.StatusConflict, "Klaim belum dapat ditandai sudah ditinjau: "+ri.Error()+".", string(to), reason)
+		return
 	case errors.As(err, &te):
 		s.renderDetail(w, r, http.StatusUnprocessableEntity, "Perubahan status tidak dapat dilakukan: "+te.Error()+".", string(to), reason)
 		return

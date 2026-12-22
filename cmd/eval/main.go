@@ -173,7 +173,15 @@ func main() {
 	flag.BoolVar(&psmCompare, "psm-compare", false, "sertakan perbandingan PSM untuk formulir berbentuk gambar")
 	flag.BoolVar(&aiEval, "ai", false, "evaluasi ringkasan AI dengan model sungguhan (butuh ANTHROPIC_API_KEY)")
 	summary := flag.String("summarize", "", "daftar direktori laporan dipisah koma; tulis ringkasan ke -out (file .md)")
+	reviewEval := flag.Bool("review", false, "metrik tinjauan petugas dari data demo dengan keputusan terskrip (butuh TEST_DATABASE_URL)")
 	flag.Parse()
+	if *reviewEval {
+		if err := runReview(context.Background(), strings.Split(*samples, ","), *out, *timeout); err != nil {
+			fmt.Fprintln(os.Stderr, "eval tinjauan gagal:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *summary != "" {
 		if err := summarizeReports(strings.Split(*summary, ","), *out); err != nil {
 			fmt.Fprintln(os.Stderr, "ringkasan gagal:", err)

@@ -51,6 +51,14 @@ const (
 	ActionAIAnalysisStarted   = "ai_analysis_started"
 	ActionAIAnalysisCompleted = "ai_analysis_completed"
 	ActionAIAnalysisFailed    = "ai_analysis_failed"
+
+	// Tahap 7: tinjauan petugas. Hanya ID, kode, dan nama field; tidak
+	// pernah nilai field, NIK, teks OCR, atau isi catatan.
+	ActionFindingReviewed      = "finding_reviewed"
+	ActionFieldCorrected       = "field_corrected"
+	ActionFindingEscalated     = "finding_escalated"
+	ActionEscalationResolved   = "escalation_resolved"
+	ActionClaimReviewCompleted = "claim_review_completed"
 )
 
 // Jenis entitas.

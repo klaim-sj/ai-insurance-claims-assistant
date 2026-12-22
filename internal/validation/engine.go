@@ -28,6 +28,8 @@ type Field struct {
 	// Reason: extracted_fields.status_reason (kosong untuk found atau
 	// baris sebelum Tahap 5.6).
 	Reason string
+	// Corrected: Value berasal dari koreksi petugas (Tahap 7), bukan OCR.
+	Corrected bool
 }
 
 // Page adalah metadata kualitas satu halaman OCR (tanpa teks).
@@ -111,10 +113,16 @@ func latestOfType(docs []Document, types ...string) []Document {
 
 func typeLabel(t string) string { return documents.Type(t).Label() }
 
+// NoteCorrected menandai evidence yang nilainya hasil koreksi petugas.
+const NoteCorrected = "nilai dikoreksi petugas"
+
 func docEvidence(d Document, f Field, note string) Evidence {
 	page := f.Page
 	if page <= 0 {
 		page = 1
+	}
+	if f.Corrected {
+		note = strings.TrimSuffix(NoteCorrected+"; "+note, "; ")
 	}
 	return Evidence{
 		Source: SourceDocument, DocumentID: d.ID, DocumentType: d.Type, Page: page,

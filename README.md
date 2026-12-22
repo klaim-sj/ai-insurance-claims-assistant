@@ -40,7 +40,8 @@ Acuan desain: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 | 5.6 Alasan field | `status_reason` (label tidak ditemukan vs nilai kosong), MISSING_FIELD v3, pasangan label–nilai lintas baris | ✅ (holdout2 sudah dilihat; tunggu holdout3) |
 | 6. AI analysis | Ringkasan & penjelasan temuan oleh Claude (nilai dipseudonimkan, output divalidasi backend), panel Ringkasan AI, `make eval-ai` | ✅ (eval model sungguhan belum dijalankan) |
 | 6.2 Kelompok verifikasi manual | `NEEDS_MANUAL_VERIFICATION` dikelompokkan per dokumen di UI dan input AI, saran unggah ulang, metrik butir tinjauan | ✅ (holdout2: 39 → 27 butir) |
-| 7+ | Review temuan, laporan | Berikutnya |
+| 7. Review petugas | Keputusan per temuan (append-only) dengan kode alasan, koreksi field + validasi ulang, verifikasi sekaligus per dokumen, eskalasi supervisor, "Tandai sudah ditinjau", metrik tinjauan | ✅ (metrik baru dari data demo terskrip) |
+| 8+ | Dashboard KPI & laporan, hardening | Berikutnya |
 
 ## Stack
 
@@ -66,6 +67,7 @@ internal/ocr      OCR via os/exec: pdftotext → pdftoppm + Tesseract (TSV → c
 internal/extraction ekstraksi field deterministik (tanpa LLM) + label confidence
 internal/processing job River ProcessClaimDocument (worker, retry, audit)
 internal/pii      penyamaran NIK
+internal/review   keputusan petugas atas temuan, koreksi field, eskalasi, metrik (kode alasan: reasons.go)
 cmd/eval          evaluasi OCR + ekstraksi + temuan pada sample-data (make eval)
 internal/config   konfigurasi dari environment
 internal/db       kode hasil sqlc (jangan diedit manual)
@@ -147,7 +149,7 @@ menolak berjalan saat `APP_ENV=production`.
 | Email | Peran | Menu |
 |---|---|---|
 | `officer@example.com` | Claims Officer | Dashboard, Klaim |
-| `supervisor@example.com` | Supervisor | Dashboard, Klaim, Laporan |
+| `supervisor@example.com` | Supervisor | Dashboard, Klaim, Eskalasi, Laporan |
 | `admin@example.com` | Admin | Dashboard, Laporan, Pengguna |
 
 Seed juga membuat tiga klaim fiktif (hanya bila tabel klaim masih kosong),
@@ -580,6 +582,57 @@ holdout2). Agar petugas tidak menelusuri butir satu per satu:
   NMV tersebar di 3–4 dokumen per klaim; perbaikan OCR tetap jalur utama
   untuk mengurangi NMV itu sendiri.
 
+## Review petugas (Tahap 7)
+
+Petugas yang memutuskan; aturan dan AI hanya memberi temuan dan saran.
+Keputusan menyangkut **temuan**, bukan manfaat atau kelayakan klaim.
+
+- **Keputusan** (`review_decisions`, append-only lewat trigger database):
+
+  | Keputusan | Status temuan |
+  |---|---|
+  | `accept` terima | `accepted` |
+  | `dismiss` abaikan | `dismissed` |
+  | `escalate` eskalasi | `escalated` |
+  | `correct` koreksi field | `resolved` bila kondisinya hilang setelah validasi ulang, selain itu tetap `open` |
+
+  Bila nilai pada bukti berubah setelah diputuskan, temuan dibuka kembali
+  (tercatat di audit) agar keputusan lama tidak menutupi perbedaan baru.
+  Keputusan dari halaman yang sudah usang ditolak.
+- **Kode alasan** ada di satu tempat, `internal/review/reasons.go`, termasuk
+  keputusan mana yang boleh memakainya. Catatan opsional maksimal 280
+  karakter; pola NIK, telepon, dan email ditolak. Informasi medis tidak dapat
+  dideteksi otomatis, jadi UI memperingatkan petugas.
+- **Koreksi field (TC-06)** dilakukan dari panel bukti. Nilai OCR asli tetap di
+  `extracted_fields`; nilai koreksi, alasan, petugas, dan waktu tersimpan di
+  `review_decisions.correction_json` dan tetap berlaku setelah OCR ulang.
+  Koreksi dan validasi ulang berjalan dalam satu transaksi. Untuk NIK, petugas
+  hanya mengisi 4 digit pertama dan 4 terakhir.
+- **Verifikasi sekaligus**: butir `NEEDS_MANUAL_VERIFICATION` satu dokumen
+  diselesaikan bersama (semua atau tidak sama sekali), dengan satu keputusan
+  per temuan.
+- **Eskalasi**: antrean `/escalations` ("Perlu pendapat supervisor") hanya
+  untuk supervisor. Officer melihat hasilnya di riwayat temuan dan tidak dapat
+  menimpa keputusan supervisor.
+- **Selesai review**: "Tandai sudah ditinjau" hanya aktif bila tidak ada temuan
+  `open`/`escalated`, semua dokumen selesai diproses, dan validasi sudah
+  berjalan setelah dokumen terakhir selesai. Pemeriksaan ada di
+  fungsi transisi status, sehingga berlaku untuk semua jalur. Temuan baru
+  setelahnya mengembalikan klaim ke `needs_review`.
+- **Saran AI**: bila saran tampil, petugas wajib menyatakan mengikuti saran
+  atau memilih tindakan lain; pernyataan itu tampil di riwayat.
+- **Hak akses**: officer untuk klaim yang ditugaskan, supervisor untuk semua
+  klaim dan antrean eskalasi, admin tidak dapat mereview. Diperiksa di
+  middleware dan service.
+- **Audit**: `finding_reviewed`, `field_corrected`, `finding_escalated`,
+  `escalation_resolved`, `claim_review_completed`. Hanya ID, kode, dan nama
+  field; tanpa nilai field, NIK, teks OCR, atau isi catatan.
+- **Metrik** (`review.Service.Metrics`): human correction rate per field, rasio
+  keputusan per `finding_code`, saran AI diikuti vs diganti. `make eval-review`
+  menulis [`docs/eval/review/report.md`](docs/eval/review/report.md) dari data
+  demo. Petugasnya **terskrip** dan model AI-nya **tiruan**, jadi angkanya
+  membuktikan perhitungan, bukan perilaku petugas atau mutu saran AI.
+
 ### Target Makefile
 
 | Target | Fungsi |
@@ -595,6 +648,7 @@ holdout2). Agar petugas tidak menelusuri butir satu per satu:
 | `make ocr-check` | Cek pdftotext, pdftoppm, tesseract + bahasa `ind` |
 | `make eval` | Evaluasi OCR + ekstraksi + temuan pada tiga set (utama, holdout, holdout2) + ringkasan `docs/eval/summary.md` |
 | `make eval-ai` | Evaluasi ringkasan AI (utama & holdout2) dengan model sungguhan (butuh `ANTHROPIC_API_KEY`) → `docs/eval/ai/`, `docs/eval/holdout2/ai/`; butir tinjauan per klaim selalu dilaporkan |
+| `make eval-review` | Metrik tinjauan petugas dari data demo terskrip (butuh `TEST_DATABASE_URL`; memakai skema sementara) → `docs/eval/review/` |
 
 ### Environment variable
 
@@ -724,3 +778,13 @@ ringkasan per dokumen tanpa nilai, catatan NMV tidak bisa bocor), validator
 NMV dijelaskan per butir ditolak), metrik Inspect kelompok, panel UI
 (kelompok dengan `<details>`, saran unggah ulang, catatan AI per dokumen,
 bukti tetap dapat dibuka, NMV tidak tampil lepas).
+
+Cakupan Tahap 7: tiap jenis keputusan dan status temuannya, riwayat
+append-only (termasuk UPDATE/DELETE ditolak database), koreksi memicu
+validasi ulang dan bertahan setelah OCR ulang, nilai asli tetap, NIK tersamar
+(service & CHECK database), temuan dibuka kembali bila nilai bukti berubah,
+verifikasi sekaligus (satu keputusan per temuan, semua atau tidak sama
+sekali), "Tandai sudah ditinjau" ditolak selama ada temuan open/escalated atau
+dokumen diproses, eskalasi sampai supervisor, akses lintas petugas dan admin
+ditolak (service & HTTP), pilihan terhadap saran AI, metrik, serta audit tanpa
+nilai field atau isi catatan.

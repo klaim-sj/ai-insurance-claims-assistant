@@ -141,12 +141,15 @@ func (q *Queries) LatestAIAnalysis(ctx context.Context, claimID int64) (AiAnalys
 	return i, err
 }
 
-const listOpenFindingsForAI = `-- name: ListOpenFindingsForAI :many
-SELECT id, claim_id, rule_id, rule_version, finding_code, severity, message, evidence_json, fingerprint, status, created_at, updated_at, last_seen_at, resolved_at FROM validation_findings WHERE claim_id = $1 AND status = 'open' ORDER BY id
+const listFindingsForAI = `-- name: ListFindingsForAI :many
+SELECT id, claim_id, rule_id, rule_version, finding_code, severity, message, evidence_json, fingerprint, status, created_at, updated_at, last_seen_at, resolved_at FROM validation_findings WHERE claim_id = $1 AND status <> 'resolved' ORDER BY id
 `
 
-func (q *Queries) ListOpenFindingsForAI(ctx context.Context, claimID int64) ([]ValidationFinding, error) {
-	rows, err := q.db.Query(ctx, listOpenFindingsForAI, claimID)
+// Semua temuan yang kondisinya masih terdeteksi, termasuk yang sudah
+// diputuskan petugas: keputusan tidak mengubah input AI, sehingga saran AI
+// untuk temuan lain tetap tampil selama peninjauan.
+func (q *Queries) ListFindingsForAI(ctx context.Context, claimID int64) ([]ValidationFinding, error) {
+	rows, err := q.db.Query(ctx, listFindingsForAI, claimID)
 	if err != nil {
 		return nil, err
 	}

@@ -320,6 +320,17 @@ func (s *Service) transition(ctx context.Context, a *Actor, id int64, to Status,
 		if kind == byUser && a == nil {
 			return &TransitionError{From: from, To: to}
 		}
+		// Berlaku untuk semua jalur ke reviewed. Baris klaim terkunci,
+		// sehingga validasi/keputusan lain tidak dapat menyelip.
+		if to == StatusReviewed {
+			blockers, err := ReviewBlockers(ctx, q, id)
+			if err != nil {
+				return err
+			}
+			if blockers != nil {
+				return blockers
+			}
+		}
 
 		c, err := q.UpdateClaimStatus(ctx, db.UpdateClaimStatusParams{
 			ID: id, OldStatus: string(from), NewStatus: string(to),
@@ -352,10 +363,37 @@ func (s *Service) transition(ctx context.Context, a *Actor, id int64, to Status,
 		}); err != nil {
 			return err
 		}
+		if to == StatusReviewed {
+			if err := audit.NewLogger(q).Record(ctx, audit.Entry{
+				UserID: uid, EntityType: audit.EntityClaim, EntityID: &id,
+				Action: audit.ActionClaimReviewCompleted,
+				After:  map[string]any{"history_id": h.ID},
+			}); err != nil {
+				return err
+			}
+		}
 		out = c
 		return nil
 	})
 	return out, err
+}
+
+// ReviewBlockers mengembalikan hal yang menghalangi klaim ditandai sudah
+// ditinjau (nil bila tidak ada).
+func ReviewBlockers(ctx context.Context, q *db.Queries, claimID int64) (*ReviewIncompleteError, error) {
+	n, err := q.CountUnreviewedFindings(ctx, claimID)
+	if err != nil {
+		return nil, err
+	}
+	pending, err := q.CountUnfinishedDocuments(ctx, claimID)
+	if err != nil {
+		return nil, err
+	}
+	current, err := q.IsValidationCurrent(ctx, claimID)
+	if err != nil {
+		return nil, err
+	}
+	return ReviewIncompleteError{Open: n.Open, Escalated: n.Escalated, PendingDocuments: pending, NotValidated: !current}.OrNil(), nil
 }
 
 // HistoryEntry adalah satu baris timeline status.
@@ -596,6 +634,17 @@ func (s *Service) ApplyDetectedValue(ctx context.Context, a Actor, claimID, fiel
 			f.Status != "found" || f.FieldValue == nil ||
 			(f.FieldKey != DetectedClaimantName && f.FieldKey != DetectedPolicyNumber) {
 			return ErrDetectedNotApplicable
+		}
+		// Hasil baca yang sudah dikoreksi petugas tidak boleh diterapkan
+		// ke data klaim (mis. dari halaman yang sudah usang).
+		cors, err := q.ListFieldCorrections(ctx, claimID)
+		if err != nil {
+			return err
+		}
+		for _, k := range cors {
+			if k.DocumentID == f.DocumentID && k.FieldKey == f.FieldKey {
+				return ErrDetectedNotApplicable
+			}
 		}
 
 		in := Input{

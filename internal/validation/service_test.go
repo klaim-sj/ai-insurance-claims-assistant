@@ -311,7 +311,8 @@ func TestNeedDocumentsNeverSetAutomatically(t *testing.T) {
 				t.Fatalf("harap 3 temuan MISSING_DOCUMENT, dapat %+v", r)
 			}
 			want := st
-			if st == "submitted" || st == "processing" {
+			// reviewed: temuan baru setelah ditinjau membuka lagi peninjauan (Tahap 7).
+			if st == "submitted" || st == "processing" || st == "reviewed" {
 				want = "needs_review"
 			}
 			if got := e.status(); got != want {

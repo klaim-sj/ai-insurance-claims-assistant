@@ -21,6 +21,7 @@ import (
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/config"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/documents"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/processing"
+	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/review"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/validation"
 	"github.com/klaim-sj/ai-insurance-claims-assistant/web"
 )
@@ -69,6 +70,7 @@ type Server struct {
 	docs    *documents.Service
 	val     *validation.Service
 	ai      *aianalysis.Service
+	review  *review.Service
 	// uploadReadTimeout: perpanjangan read deadline khusus route unggah.
 	uploadReadTimeout time.Duration
 	log               *slog.Logger
@@ -142,6 +144,7 @@ func New(o Options) (*Server, error) {
 		docs:    o.Documents,
 		val:     o.Validation,
 		ai:      o.AI,
+		review:  review.NewService(o.Pool, o.Claims, o.Validation, o.Logger),
 
 		uploadReadTimeout: o.UploadReadTimeout,
 		log:               o.Logger,
@@ -188,6 +191,7 @@ func (s *Server) routes() http.Handler {
 			r.Post("/logout", s.postLogout)
 			r.With(s.requirePerm(authz.PermDashboardView)).Get("/dashboard", s.dashboard)
 			r.Route("/claims", s.claimRoutes)
+			r.With(s.requirePerm(authz.PermEscalationsResolve)).Get("/escalations", s.escalations)
 			r.With(s.requirePerm(authz.PermReportsView)).Get("/reports", s.placeholder("Laporan", "/reports", authz.PermReportsView))
 			r.With(s.requirePerm(authz.PermUsersManage)).Get("/admin/users", s.placeholder("Pengguna", "/admin/users", authz.PermUsersManage))
 		})

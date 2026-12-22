@@ -68,7 +68,7 @@ type RunResult struct {
 }
 
 func (s *Service) loadFindings(ctx context.Context, claimID int64) ([]FindingSource, error) {
-	rows, err := s.q.ListOpenFindingsForAI(ctx, claimID)
+	rows, err := s.q.ListFindingsForAI(ctx, claimID)
 	if err != nil {
 		return nil, err
 	}
@@ -307,11 +307,11 @@ func (s *Service) RequestRun(ctx context.Context, a claims.Actor, claimID int64)
 	if claims.Status(c.Status) == claims.StatusClosed {
 		return ErrClaimClosed
 	}
-	n, err := s.q.ListOpenFindingsForAI(ctx, claimID)
+	n, err := s.q.CountUnreviewedFindings(ctx, claimID)
 	if err != nil {
 		return err
 	}
-	if len(n) == 0 {
+	if n.Open+n.Escalated == 0 {
 		return ErrNoFindings
 	}
 	if err := s.queue.EnqueueAIAnalysis(ctx, claimID, TriggerManual); err != nil {
@@ -355,10 +355,12 @@ type GroupNote struct {
 
 // Panel adalah data panel "Ringkasan AI".
 type Panel struct {
-	Enabled   bool
-	CanRun    bool
-	Status    string // "", running, completed, failed
-	ErrorCode string
+	// AnalysisID: analisis yang catatannya ditampilkan (0 bila tidak ada).
+	AnalysisID int64
+	Enabled    bool
+	CanRun     bool
+	Status     string // "", running, completed, failed
+	ErrorCode  string
 	// Stale: temuan open berubah (atau tidak ada lagi) sejak ringkasan
 	// dibuat; ringkasan lama TIDAK ditampilkan sebagai hasil terkini.
 	Stale bool
@@ -415,7 +417,12 @@ func (s *Service) GetPanel(ctx context.Context, a claims.Actor, claimID int64) (
 		// Kegagalan menyusun payload tidak boleh menjatuhkan halaman
 		// detail klaim: panel saja yang menampilkan keterangan.
 		b, n, err := s.build(ctx, c)
-		p.HasFindings, p.FindingCount = n > 0, n
+		p.FindingCount = n
+		un, cerr := s.q.CountUnreviewedFindings(ctx, claimID)
+		if cerr != nil {
+			return Panel{}, cerr
+		}
+		p.HasFindings = un.Open+un.Escalated > 0
 		switch {
 		case errors.Is(err, ErrInputRejected):
 			p.InputRejected = true
@@ -454,6 +461,7 @@ func (s *Service) GetPanel(ctx context.Context, a claims.Actor, claimID int64) (
 	if err := json.Unmarshal(row.TokenMap, &tokens); err != nil {
 		return Panel{}, err
 	}
+	p.AnalysisID = row.ID
 	p.Summary = Render(out.Summary, tokens)
 	p.Notes = map[int64]FindingNote{}
 	for _, f := range out.Findings {

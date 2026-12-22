@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/klaim-sj/ai-insurance-claims-assistant/internal/pii"
@@ -47,6 +48,26 @@ type Evidence struct {
 	Excerpt      string `json:"excerpt,omitempty"`
 	// Note: sinyal non-PII, mis. "confidence OCR 27.1" atau "tidak ditemukan".
 	Note string `json:"note,omitempty"`
+}
+
+// sameEvidenceValues melaporkan apakah dua daftar bukti merujuk sumber dan
+// nilai yang sama. Catatan, kutipan, dan confidence diabaikan.
+func sameEvidenceValues(a, b []Evidence) bool {
+	key := func(e Evidence) string {
+		page := 0
+		if e.Field == "" {
+			page = e.Page // bukti tanpa field (kualitas halaman)
+		}
+		return fmt.Sprintf("%s|%d|%d|%s|%s", e.Source, e.DocumentID, page, e.Field, e.Value)
+	}
+	return slices.EqualFunc(a, b, func(x, y Evidence) bool { return key(x) == key(y) })
+}
+
+// PrimaryDocument mengembalikan dokumen utama bukti (0 bila tidak ada),
+// sama dengan yang dipakai pengelompokan verifikasi manual.
+func PrimaryDocument(ev []Evidence) int64 {
+	id, _ := ReviewRef{Evidence: ev}.primaryDocument()
+	return id
 }
 
 // Finding adalah satu temuan hasil aturan.

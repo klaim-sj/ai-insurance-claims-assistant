@@ -44,5 +44,8 @@ SELECT * FROM ai_analyses WHERE claim_id = $1 ORDER BY updated_at DESC, id DESC 
 -- name: GetAIAnalysisByHash :one
 SELECT * FROM ai_analyses WHERE claim_id = $1 AND input_hash = $2;
 
--- name: ListOpenFindingsForAI :many
-SELECT * FROM validation_findings WHERE claim_id = $1 AND status = 'open' ORDER BY id;
+-- name: ListFindingsForAI :many
+-- Semua temuan yang kondisinya masih terdeteksi, termasuk yang sudah
+-- diputuskan petugas: keputusan tidak mengubah input AI, sehingga saran AI
+-- untuk temuan lain tetap tampil selama peninjauan.
+SELECT * FROM validation_findings WHERE claim_id = $1 AND status <> 'resolved' ORDER BY id;
